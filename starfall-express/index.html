@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12364c">
+  <title>Starfall Express</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#153e58; color:#fff6db }
+    body { font-family: system-ui, sans-serif; -webkit-tap-highlight-color:transparent }
+    #ride, #opening, #opening img { position:absolute; inset:0; display:block; width:100%; height:100% }
+    #opening { pointer-events:none }
+    #opening img { object-fit:cover; object-position:50% 62% }
+    #sound {
+      position:absolute; z-index:1; top:max(20px, env(safe-area-inset-top)); right:max(20px, env(safe-area-inset-right));
+      align-items:center; justify-content:center; gap:9px; min-width:109px; min-height:42px; padding:0 15px;
+      border:1px solid #fff8e44d; border-radius:25px; font:600 13px/1 system-ui, sans-serif;
+      color:#fff9e9; background:rgba(8,30,48,.63); box-shadow:0 2px 8px #07243a16;
+      backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); cursor:pointer;
+      transition:background .18s ease, transform .18s ease; touch-action:manipulation;
+    }
+    #sound:not([hidden]) { display:flex }
+    button:focus-visible { outline:3px solid #fff4af; outline-offset:3px }
+    #sound:hover { background:rgba(8,30,48,.88) }
+    #sound:active { transform:scale(.96) }
+    #sound[aria-pressed=true] .muted, #sound[aria-pressed=false] .waves { display:none }
+    #warning { position:absolute; inset:0; text-align:center; align-content:center; padding:10vw; background:#102b43ac; font-weight:600 }
+    @media (max-width:480px) {
+      #sound { min-width:44px; min-height:44px; padding:0; right:max(12px, env(safe-area-inset-right)); top:max(12px, env(safe-area-inset-top)) }
+      #sound span { display:none }
+    }
+    #switcher {
+      --edge:20px; --tap:40px; --h:44px; --gap:8px; --cols:3; --panel:364px;
+      --left:max(var(--edge),env(safe-area-inset-left)); --right:max(var(--edge),env(safe-area-inset-right));
+      --bottom:max(var(--edge),env(safe-area-inset-bottom)); --top:max(var(--edge),env(safe-area-inset-top));
+      --width:calc(100vw - var(--left) - var(--right)); --gold:#ffda87;
+      position:absolute; z-index:2; left:var(--left); bottom:var(--bottom); max-width:var(--width);
+      color:#fff9eb; font:600 13px/1.2 system-ui,sans-serif; -webkit-user-select:none; user-select:none;
+    }
+    #switcher button {
+      display:flex; justify-content:center; align-items:center; border:0; background:transparent;
+      font:inherit; padding:0; color:inherit; cursor:pointer; touch-action:manipulation;
+    }
+    #switcher svg { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none }
+    #switcher .planet { color:var(--gold); stroke-width:1.65 }
+    #switcher .caret { margin-left:2px; transition:transform .18s ease }
+    #switcher [aria-expanded=true] .caret { transform:rotate(180deg) }
+    .route-bar, #worlds {
+      background:rgba(8,30,48,.76); border:1px solid #fff8e44d; border-radius:26px;
+      box-shadow:0 3px 12px #00132726; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    }
+    .route-bar { display:flex; align-items:center; height:var(--h); padding:1px 2px }
+    #switcher .route-bar button, #switcher #close-worlds {
+      border-radius:24px; flex:none; width:var(--tap); height:100%; transition:background .16s, color .16s;
+    }
+    #switcher #current-world { width:auto; min-width:0; flex:1 1 auto; padding:0 12px; gap:8px; position:relative }
+    #current-world::before { content:""; height:47%; width:1px; background:#fff7e149; position:absolute; left:0 }
+    #world-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    #worlds {
+      position:absolute; bottom:calc(100% + 10px); left:0; width:min(var(--width),var(--panel)); padding:0 12px 12px;
+      max-height:calc(100vh - var(--h) - 10px - var(--bottom) - var(--top));
+      max-height:calc(100dvh - var(--h) - 10px - var(--bottom) - var(--top));
+      border-radius:21px; background:rgba(6,23,40,.89); box-shadow:0 8px 32px #000d2038;
+    }
+    #worlds:not([hidden]) { display:flex; flex-direction:column }
+    #worlds header { display:flex; align-items:center; justify-content:space-between; margin:3px -6px 4px 4px }
+    #worlds h2 { font-size:15px; line-height:1.1; margin:0; font-weight:650 }
+    #switcher #close-worlds { height:38px; width:38px }
+    #worlds .stops {
+      display:grid; grid-template-columns:repeat(calc(2 * var(--cols)),minmax(0,1fr)); grid-auto-rows:max-content;
+      align-content:start; gap:var(--gap); padding:4px; margin:-4px;
+      overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#fffbdf55 transparent;
+    }
+    #switcher .stop {
+      position:relative; grid-column:span 2; justify-content:flex-start; align-items:flex-end; text-align:left; width:100%; aspect-ratio:4 / 3;
+      overflow:hidden; border-radius:11px; font-size:12px; line-height:1.14; font-weight:650;
+      background:#183b54; box-shadow:inset 0 0 0 1px #fff5e821; text-shadow:0 1px 3px #07101e;
+    }
+    #switcher .stop::before {
+      content:""; position:absolute; inset:0; background:url("./assets/worlds.webp") var(--crop) / 300% 400% no-repeat;
+      transition:transform .25s ease;
+    }
+    #switcher .stop span {
+      position:relative; display:block; width:100%; padding:21px 8px 7px;
+      background:linear-gradient(transparent,rgba(3,12,25,.76) calc(100% - 18px),rgba(3,12,25,.92));
+    }
+    #switcher .stop::after { content:""; position:absolute; inset:0; border:1px solid #fff9e921; border-radius:inherit }
+    #switcher .stop[aria-current=true]::after { border:2px solid var(--gold) }
+    #switcher .stop svg {
+      position:absolute; top:6px; right:6px; padding:2px; color:#0b233c; background:var(--gold); border-radius:50%;
+      box-shadow:0 1px 5px #11172e44; stroke-width:2.3;
+    }
+    #switcher .stop[data-world=thunderbell]::before {
+      background:url("./assets/thunderbell.webp") center 45% / cover no-repeat;
+    }
+    #switcher .stop[data-world=lodestar]::before {
+      background:url("./assets/lodestar.webp") center 48% / cover no-repeat;
+    }
+    #switcher .stop[data-world=ironworks]::before {
+      background:url("./assets/ironworks.webp") center 47% / cover no-repeat;
+    }
+    #switcher .stop[data-world=sewer]::before {
+      background:url("./assets/sewer.webp") center 48% / cover no-repeat;
+    }
+    #switcher .stop[data-world=meridian]::before {
+      background:url("./assets/meridian.webp") center 48% / cover no-repeat;
+    }
+    #switcher .stop[data-world=atlantic]::before {
+      background:url("./assets/atlantic.webp") center 49% / cover no-repeat;
+    }
+    #switcher .stop[data-world=neon]::before {
+      background:url("./assets/neon.webp") center 52% / cover no-repeat;
+    }
+    #switcher .stop[data-world=blizzard]::before {
+      background:url("./assets/blizzard.webp") center 55% / cover no-repeat;
+    }
+    #switcher .stop[data-world=neon] span, #switcher .stop[data-world=blizzard] span, #switcher .stop[data-world=atlantic] span, #switcher .stop[data-world=lodestar] span, #switcher .stop[data-world=thunderbell] span, #switcher .stop[data-world=ironworks] span, #switcher .stop[data-world=sewer] span, #switcher .stop[data-world=meridian] span {
+      font-size:inherit; padding:21px 8px 7px; text-shadow:0 1px 3px #000;
+      background:linear-gradient(transparent,#030a18cc 80%);
+    }
+    #switcher .stop:focus-visible { outline-width:2px; outline-offset:1px }
+    #switcher button:active { color:var(--gold) }
+    #switcher .stop:active::before { transform:scale(.98) }
+    @media (min-width:600px) {
+      #switcher { --cols:4; --panel:466px }
+      #worlds .stops { grid-template-columns:repeat(12,minmax(0,1fr)) }
+      #switcher .stop { grid-column:span 3 }
+      #switcher .stop:nth-last-child(-n+4) { aspect-ratio:1.37 }
+
+    }
+    @media (min-width:320px) and (max-width:599px) {
+      #switcher .stop:nth-last-child(-n+2) { grid-column:span 3; aspect-ratio:2.04 }
+    }
+    @media (hover:hover) {
+      #switcher .route-bar button:hover, #switcher #close-worlds:hover { background:rgba(240,250,255,.13) }
+      #switcher .stop:hover::before { transform:scale(1.075) }
+      #switcher .stop:hover::after { border-color:#fff9e9df }
+    }
+    @media (pointer:coarse) {
+      #switcher { --tap:44px; --h:48px }
+      #switcher #close-worlds { height:44px; width:44px }
+    }
+    @media (max-width:480px),(max-height:500px) {
+      #switcher { --edge:12px; --gap:6px }
+    }
+    @media (max-width:375px) {
+      #switcher .stop { font-size:11px; aspect-ratio:1.2 }
+      #switcher .stop span { padding:18px 6px 7px }
+      #switcher #current-world { padding:0 9px; gap:6px }
+      #worlds { padding:0 9px 9px }
+    }
+    @media (max-width:540px) {
+      #switcher { --top:calc(72px + env(safe-area-inset-top)) }
+    }
+    @media (max-width:353px) {
+      #switcher { --gap:5px; font-size:12px }
+      #switcher .stop span { padding-inline:5px; letter-spacing:-.2px }
+      #switcher #current-world { gap:5px; padding-inline:7px }
+    }
+    @media (max-width:319px) {
+      #switcher { --cols:2; --panel:272px }
+      #switcher .stop { aspect-ratio:1.4 }
+
+      #switcher .planet { display:none }
+      #world-name { white-space:normal; line-height:1.05; text-align:left; text-wrap:balance; overflow-wrap:anywhere }
+    }
+    @media (max-width:255px) {
+      #switcher { --edge:8px; --tap:39px }
+    }
+    @media (max-height:485px) and (min-width:600px) {
+      #switcher { --cols:4; --panel:min(436px,calc(100vw - 172px)) }
+      #switcher .stop { font-size:11px; aspect-ratio:1.43 }
+      #worlds header { margin-top:0; margin-bottom:1px }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      #worlds:not([hidden]) { animation:unfold .16s ease-out; transform-origin:20% 100% }
+      @keyframes unfold { from { transform:translateY(5px) scale(.982); opacity:0 } }
+      #switcher[aria-busy=true] .planet { animation:depart .7s ease-in-out infinite alternate }
+      @keyframes depart { to { transform:translateY(-2px) rotate(24deg); filter:brightness(1.3) } }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #switcher *, #switcher .stop::before { transition:none !important; animation:none !important }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ride" role="img" aria-label="Starfall Express travels across a succession of planets on a railway that climbs into the stars."></canvas>
+  <picture id="opening" aria-hidden="true">
+    <source media="(min-aspect-ratio: 4/3)" srcset="./assets/wide.jpg">
+    <source media="(max-aspect-ratio: 3/4)" srcset="./assets/portrait.jpg">
+    <img alt="" src="./preview.jpg" fetchpriority="high">
+  </picture>
+  <button data-gallery-ui type="button" id="sound" aria-label="Sound" aria-pressed="false" hidden>
+    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="currentColor" stroke="none" d="M2 8.8a1 1 0 0 1 1-1h3.3l5.05-4.45c.68-.6 1.65-.18 1.65.68v15.94a1 1 0 0 1-1.65.72L6.3 16.2H3a1 1 0 0 1-1-1z"/>
+      <path class="muted" d="m17 9.6 4.8 4.8m0-4.8L17 14.4"/>
+      <path class="waves" d="M16.3 8a5.7 5.7 0 0 1 0 8m2.9-11a9.65 9.65 0 0 1 0 14"/>
+    </svg>
+    <span>Sound off</span>
+  </button>
+  <nav id="switcher" data-gallery-ui aria-label="World navigation" hidden>
+    <div class="route-bar">
+      <button type="button" id="previous-world" aria-label="Previous world" title="Previous world">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="m12.6 4.5-5.5 5.5 5.5 5.5"/></svg>
+      </button>
+      <button type="button" id="next-world" aria-label="Next world" title="Next world">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="m7.4 4.5 5.5 5.5-5.5 5.5"/></svg>
+      </button>
+      <button type="button" id="current-world" aria-expanded="false" aria-controls="worlds" title="Choose a world">
+        <svg aria-hidden="true" class="planet" width="25" height="25" viewBox="0 0 28 28">
+          <g transform="rotate(-28 14 14)">
+            <circle cx="14" cy="14" r="8.15"/>
+            <path d="M6.1 11.9C1 12.5-1 15 6.7 16.2Q14 17.5 21.3 16.2C29 15 27 12.5 21.9 11.9"/>
+          </g>
+          <path fill="currentColor" stroke="none" d="M22.9 1.2c.46 2.45 1.05 3.04 3.5 3.5-2.45.46-3.04 1.05-3.5 3.5-.46-2.45-1.05-3.04-3.5-3.5 2.45-.46 3.04-1.05 3.5-3.5Z"/>
+        </svg>
+        <span id="world-name" aria-live="polite" aria-atomic="true"></span>
+        <svg aria-hidden="true" class="caret" width="14" height="14" viewBox="0 0 16 16"><path d="m3.25 10.25 4.75-4.75 4.75 4.75"/></svg>
+      </button>
+    </div>
+    <section id="worlds" aria-labelledby="worlds-title" hidden>
+      <header>
+        <h2 id="worlds-title">Choose a world</h2>
+        <button type="button" id="close-worlds" title="Close" aria-label="Close world picker">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20"><path d="m4.5 4.5 11 11m0-11-11 11"/></svg>
+        </button>
+      </header>
+      <div class="stops"></div>
+    </section>
+  </nav>
+  <div hidden id="warning">Starfall Express needs WebGL 2. Turn on hardware acceleration or try another browser.</div>
+  <script defer src="./assets/engine.js"></script>
+  <script defer src="./assets/ride.js"></script>
+</body>
+</html>

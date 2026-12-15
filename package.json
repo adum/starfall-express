@@ -1,0 +1,15 @@
+{
+  "name": "starfall-express",
+  "private": true,
+  "description": "An endless, procedural train journey through miniature planets.",
+  "type": "module",
+  "scripts": {
+    "start": "esbuild --servedir=starfall-express --serve=127.0.0.1:8000",
+    "build": "node build.mjs",
+    "test": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11",
+    "three": "0.180.0"
+  }
+}

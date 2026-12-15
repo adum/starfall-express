@@ -1,0 +1,139 @@
+import {T,v,clamp,smooth,min,max} from './math.js';
+
+// Three small light buffers. Downsample bright, saturated sources once, then
+// soften the close halo and the broader scatter separately in the fog.
+const vertexShader=`
+ varying vec2 tc;
+ void main(){tc=uv;gl_Position=vec4(position.xy,0.,1.);}
+`;
+const down=`
+ uniform sampler2D source;
+ uniform vec2 stepUV;
+ uniform float threshold,canalTone;
+ varying vec2 tc;
+ vec3 glow(vec2 p){
+   vec3 c=texture2D(source,p).rgb;
+   float peak=max(max(c.r,c.g),c.b);
+   float t=smoothstep(.46+.119*min(1.,canalTone),.957+.036*min(1.,canalTone),peak);
+   return mix(c,c*c*t,threshold);
+ }
+ void main(){
+   vec2 d=stepUV;
+   vec3 c=glow(tc+d)+glow(tc-d)+glow(tc+vec2(d.x,-d.y))+glow(tc+vec2(-d.x,d.y));
+   gl_FragColor=vec4(c*.25,1.);
+ }
+`;
+const blur=`
+ uniform sampler2D source;
+ uniform vec2 stepUV;
+ varying vec2 tc;
+ void main(){
+   vec2 a=stepUV*1.444,b=stepUV*3.382;
+   vec3 x=.216*texture2D(source,tc).rgb;
+   x+=.313*(texture2D(source,tc+a).rgb+texture2D(source,tc-a).rgb);
+   x+=.079*(texture2D(source,tc+b).rgb+texture2D(source,tc-b).rgb);
+   gl_FragColor=vec4(x,1.);
+ }
+`;
+const resolve=`
+ uniform sampler2D source,nearLight,broadLight,mistLight;
+ uniform float amount,canalTone;
+ varying vec2 tc;
+ void main(){
+   vec3 image=texture2D(source,tc).rgb;
+   vec3 near=texture2D(nearLight,tc).rgb;
+   vec3 wide=texture2D(broadLight,tc).rgb;
+   vec3 haze=texture2D(mistLight,tc).rgb;
+   vec3 flux=near*.857+wide*.781+haze*.691;
+   float edge=dot(tc-.5,tc-.5);
+   // Gentle film shoulder keeps the graphic edges of the boards and glass.
+   vec3 sharp=clamp((image-.033)*1.1,0.,1.);
+   vec3 c=1.-(1.-sharp)*exp(-flux*1.03);
+   c+=.071*near;
+   c*=1.-smoothstep(.06,.571,edge)*.237;
+   if(canalTone>3.5){
+     vec3 deep=clamp((image-.027)*1.078,.0,1.);
+     vec3 body=pow(deep,vec3(1.04,1.055,1.012))+vec3(.006,.01,.019);
+     c=1.-(1.-body)*exp(-(near*.481+wide*.49+haze*.514)*vec3(.924,1.05,1.118));
+     c*=1.-smoothstep(.051,.585,edge)*.319;
+   }else if(canalTone>2.5){
+     vec3 dark=clamp((image-.024)*1.056,0.,1.);
+     dark=pow(dark,vec3(1.053,1.044,1.034))+vec3(.005,.009,.019);
+     c=1.-(1.-dark)*exp(-(near*.548+wide*.488+haze*.43)*vec3(1.02,.87,1.096));
+     c*=1.-smoothstep(.039,.57,edge)*.314;
+   }else if(canalTone>1.5){
+     vec3 deep=clamp((image-.027)*1.023,0.,1.);
+     vec3 body=pow(deep,vec3(1.078,1.065,1.04))+vec3(.008,.011,.021);
+     vec3 light=near*.625+wide*.56+haze*.45;
+     c=1.-(1.-body)*exp(-light*vec3(1.03,.873,.742));
+     c*=1.-smoothstep(.056,.525,edge)*.313;
+   }else if(canalTone>.5){
+     // Gas light pools in a cold vault. Let the pale reflections and sparks
+     // bloom into the mist without clipping the red paint or the enamel.
+     vec3 deep=clamp((image-.041)*1.014,0.,1.);
+     deep=pow(deep,vec3(1.084,1.058,1.04))*vec3(.917,.952,1.039)+vec3(.009,.016,.028);
+     vec3 light=near*.473+wide*.369+haze*.292;
+     c=1.-(1.-deep)*exp(-light*vec3(1.068,.96,.816));
+     c*=1.-smoothstep(.038,.521,edge)*.345;
+   }
+   gl_FragColor=vec4(mix(image,c,amount),1.);
+ }
+`;
+export class Radiance {
+ constructor(view){
+   const R=T.WebGLRenderTarget;
+   const samples=view.tile?0:min(4,view.renderer.capabilities.maxSamples||0);
+   this.scene=new T.Scene();
+   this.color=new R(1,1,{samples,depthBuffer:true,stencilBuffer:false});
+   this.levels=[4,10,25].map(ratio=>({ratio,
+     front:new R(1,1,{depthBuffer:false}),back:new R(1,1,{depthBuffer:false})}));
+   const [a,b,c]=this.levels;
+   const u=this.uniforms={source:{value:null},stepUV:{value:new T.Vector2()},
+    nearLight:{value:a.front.texture},broadLight:{value:b.front.texture},mistLight:{value:c.front.texture},
+    amount:{value:1},canalTone:{value:0},threshold:{value:1}};
+   const program=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
+   this.down=program(down);this.blur=program(blur);this.resolve=program(resolve);
+   const plane=this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),this.down);
+   plane.frustumCulled=false;this.scene.add(plane);
+ }
+ start(view){
+   const {x:w,y:h}=view.u.resolution.value;
+   this.color.setSize(w,h);
+   for(const {ratio,front,back} of this.levels){
+     const x=max(1,Math.ceil(w/ratio)),y=max(1,Math.ceil(h/ratio));
+     front.setSize(x,y);back.setSize(x,y);
+   }
+   this.ready=true;view.renderer.setRenderTarget(this.color);
+ }
+ finish(view,state){
+   const u=this.uniforms,r=view.renderer,source=this.color;
+   const render=(target,input,mat,x=0,y=0)=>{
+     u.stepUV.value.set(x/input.width,y/input.height);
+     u.source.value=input.texture;
+     this.mesh.material=mat;r.setRenderTarget(target);r.render(this.scene,view.camera);
+   };
+   u.canalTone.value=view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
+   let prev=source;
+   for(const {ratio,front,back} of this.levels){
+     u.threshold.value=prev===source?1:0;
+     const spread=prev===source?1.036:.709;
+     render(front,prev,this.down,spread,spread);
+     render(back,front,this.blur,1.17,0);
+     render(front,back,this.blur,0,.92);
+     prev=front;
+   }
+   u.amount.value=1-smooth(.07,.975,state.high);
+   render(null,source,this.resolve);
+ }
+ release(lost=false){
+   if(this.ready){
+     this.color.dispose();
+     for(let {front,back} of this.levels){front.dispose();back.dispose()}
+     this.ready=false;
+   }
+   if(lost){
+     this.down.dispose();this.blur.dispose();this.resolve.dispose();
+     this.mesh.geometry.dispose();
+   }
+ }
+}

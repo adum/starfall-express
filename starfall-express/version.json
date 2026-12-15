@@ -1,0 +1,7 @@
+{
+  "title": "Starfall Express",
+  "model": "gpt-6.3-astra",
+  "description": "A scarlet train rockets between twenty worlds, from the seas of Bellamar and the magnetic spires of Lodestar Dunes to the floating villages of Thunderbell Isles, where lightning rings the bells.",
+  "entry": "index.html",
+  "preview": "preview.jpg"
+}
