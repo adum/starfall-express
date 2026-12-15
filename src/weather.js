@@ -100,7 +100,11 @@ export const worlds=[
  {name:'Thunderbell Isles',id:'thunderbell',water:-89,
   zenith:0x100d31,sky:0x203461,horizon:0x90d4e7,haze:0x527cab,cloudLow:0x182454,cloudHigh:0xb5d6f4,
   ambient:0x687ca6,direct:0x85c2f4,sun:0xe6faff,sunYaw:-.49,sunY:.24,night:.927,
-  planetA:0x0b417e,planetB:0x70e6e9,orb:[-.27,.28,.141,-.41],rings:0,deep:0x09152b,shallows:0x295c80,foam:0xb3f3ff}
+  planetA:0x0b417e,planetB:0x70e6e9,orb:[-.27,.28,.141,-.41],rings:0,deep:0x09152b,shallows:0x295c80,foam:0xb3f3ff},
+ {name:'Voxel Vale',id:'voxel',water:-10.5,
+  zenith:0x2653bb,sky:0x46b8f3,horizon:0xfff4c5,haze:0x93d7ea,cloudLow:0x91c5f6,cloudHigh:0xfff9de,
+  ambient:0x8b9ec7,direct:0xffefbb,sun:0xffed9d,sunYaw:-.453,sunY:.417,night:0,
+  planetA:0x1143bd,planetB:0x79fff1,orb:[.51,.351,.131,-.32],rings:0,deep:0x0562b5,shallows:0x25dbbd,foam:0xc1ffff}
 ];
 const space={
  zenith:0x060824,sky:0x141042,horizon:0x3c2b70,haze:0x463c7c,ambient:0x767dce,direct:0xffc6ac,
@@ -145,7 +149,9 @@ const lateSkies=[
  {zenith:0x070e29,sky:0x0c2451,horizon:0xb25650,haze:0x463452,cloudLow:0x32204b,cloudHigh:0xfa8f5c,ambient:0x546186,direct:0xf6a362,sun:0xffc27a,sunY:.074,night:.962,orb:[.445,.175,.175,-.24]},
  {sky:0x1d436d,horizon:0xf97e94,haze:0x7273a5,ambient:0x84adcf,direct:0xffaa8a,cloudHigh:0xb687db,night:.942,planetA:0x12baf8,planetB:0x96fafa},
  {zenith:0x162047,sky:0x433970,horizon:0xc2ace9,haze:0x8c71a7,cloudLow:0x262857,cloudHigh:0xf1c0df,
-  ambient:0xa690bb,direct:0xafd9ff,sun:0xffbdaa,sunYaw:-.78,sunY:.183,night:.876}
+  ambient:0xa690bb,direct:0xafd9ff,sun:0xffbdaa,sunYaw:-.78,sunY:.183,night:.876},
+ {zenith:0x2a1c68,sky:0x9661b4,horizon:0xffbb63,haze:0xe999ae,cloudLow:0x7161a1,cloudHigh:0xffcdb9,
+  ambient:0x967daf,direct:0xffaa5c,sun:0xffd665,sunYaw:-.256,sunY:.232,night:.452}
 ].map((over,i)=>({...worlds[i],...over}));
 export function planetFor(i){
  return (Math.floor(i/circuit)%2===0?worlds:lateSkies)[biomeAt(i)];
@@ -245,6 +251,7 @@ export function setWeather(u,state,camera){
  if(u.biome.value===18)twinOrbit(u,state);
  u.mist.value=(1-smooth(0,41,Math.abs(h-64)))*(.64+.2*smooth(650,950,state.raw));
 }
+import {valeFog} from './voxel-light.js';
 export const atmosphere=`
  uniform vec3 zenith,sky,horizon,haze,ambient,direct,sun,cloudLow,cloudHigh,planetA,planetB,deep,shallows,foam;
  uniform vec3 lightDir,sunDir,orbDir,orbData,eye,arrival,ocean,glint;
@@ -401,6 +408,7 @@ export const atmosphere=`
    ${worksFog}
    ${dusk}
    ${squallFog}
+   ${valeFog}
    float layer=1.-exp(-d*mist*.015);
    float down=1.-smoothstep(-12.,170.,p.y);
    float rise=down*smoothstep(50.,143.,altitude);

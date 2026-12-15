@@ -1,5 +1,6 @@
 import {T,v,cross,dir,axisY,place,min,max,lerp,clamp,cos,sin,PI,rng} from './math.js';
 import {atmosphere} from './weather.js';
+import {valeLight} from './voxel-light.js';
 import {squallLight} from './squall-light.js';
 import {ionLight} from './lodestar-light.js';
 import {worksLight} from './works-light.js';
@@ -143,6 +144,7 @@ const frag=`
    ${worksLight}
    ${ionLight}
    ${squallLight}
+   ${valeLight}
    #ifdef RAIL
      vec3 railLight=mix(cold,veilB,.466);
      color=mix(color,railLight*1.178+.116,space*glow*smoothstep(.19,.61,base.b-base.r)*.893);

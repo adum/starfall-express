@@ -1,4 +1,5 @@
 import {T,v,axisY,sin,cos,PI,TAU,sqrt,hash,rng,place,mix,clamp,smooth,mod,windowed,lerp,dir,blend,max,min,floor} from './math.js';
+import {valeShift} from './voxel-line.js';
 import {galeShift} from './gale-line.js';
 import {duneShift} from './dune-line.js';
 import {worksShift} from './works-road.js';
@@ -126,10 +127,11 @@ export class Atmospherics {
        let n=hash(id,1),r=hash(id,2);
        const tunnel=route.blizzard?lee(s+35.17):0;
        alpha*=1-.69*tunnel;
+       if(route.vale)alpha*=.61-.408*windowed(4.33,5.44,15.11,17.017,age);
        if(route.squall)alpha*=.34;
        if(route.dunes)alpha*=.42-.245*windowed(9.13,10.41,16.19,18.448,age);
        if(route.bella)alpha*=1-.722*windowed(8.29,9.41,16.63,17.993,age)-.347*windowed(2.743,3.879,6.721,7.79,age);
-       let f=route.frame(s+35.17-a*(12.07+n*.68)+(route.squall?galeShift(age-a)-galeShift(age):route.dunes?duneShift(age-a)-duneShift(age):route.blizzard?passShift(age-a)-passShift(age):route.station?hallShift(age-a)-hallShift(age):route.works?worksShift(age-a)-worksShift(age):route.sewer?lockShift(age-a)-lockShift(age):0));
+       let f=route.frame(s+35.17-a*(12.07+n*.68)+(route.vale?valeShift(age-a)-valeShift(age):route.squall?galeShift(age-a)-galeShift(age):route.dunes?duneShift(age-a)-duneShift(age):route.blizzard?passShift(age-a)-passShift(age):route.station?hallShift(age-a)-hallShift(age):route.works?worksShift(age-a)-worksShift(age):route.sewer?lockShift(age-a)-lockShift(age):0));
        let p=f.xyz(a*(-1.742+(r-.5)*1.81),5.18+a*(4.987+n*.63)+.185*sin(id*.83));
        if(route.station){
          const puff=windowed(3.934,5.31,10.615,12.051,age);

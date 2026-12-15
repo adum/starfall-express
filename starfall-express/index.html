@@ -92,6 +92,9 @@
       position:absolute; top:6px; right:6px; padding:2px; color:#0b233c; background:var(--gold); border-radius:50%;
       box-shadow:0 1px 5px #11172e44; stroke-width:2.3;
     }
+    #switcher .stop[data-world=voxel]::before {
+      background:url("./assets/voxel.webp") center 45% / cover no-repeat;
+    }
     #switcher .stop[data-world=thunderbell]::before {
       background:url("./assets/thunderbell.webp") center 45% / cover no-repeat;
     }
@@ -116,7 +119,7 @@
     #switcher .stop[data-world=blizzard]::before {
       background:url("./assets/blizzard.webp") center 55% / cover no-repeat;
     }
-    #switcher .stop[data-world=neon] span, #switcher .stop[data-world=blizzard] span, #switcher .stop[data-world=atlantic] span, #switcher .stop[data-world=lodestar] span, #switcher .stop[data-world=thunderbell] span, #switcher .stop[data-world=ironworks] span, #switcher .stop[data-world=sewer] span, #switcher .stop[data-world=meridian] span {
+    #switcher .stop[data-world=voxel] span, #switcher .stop[data-world=neon] span, #switcher .stop[data-world=blizzard] span, #switcher .stop[data-world=atlantic] span, #switcher .stop[data-world=lodestar] span, #switcher .stop[data-world=thunderbell] span, #switcher .stop[data-world=ironworks] span, #switcher .stop[data-world=sewer] span, #switcher .stop[data-world=meridian] span {
       font-size:inherit; padding:21px 8px 7px; text-shadow:0 1px 3px #000;
       background:linear-gradient(transparent,#030a18cc 80%);
     }
@@ -127,11 +130,11 @@
       #switcher { --cols:4; --panel:466px }
       #worlds .stops { grid-template-columns:repeat(12,minmax(0,1fr)) }
       #switcher .stop { grid-column:span 3 }
-      #switcher .stop:nth-last-child(-n+4) { aspect-ratio:1.37 }
+      #switcher .stop:nth-last-child(-n+9) { grid-column:span 4; aspect-ratio:1.86 }
 
     }
     @media (min-width:320px) and (max-width:599px) {
-      #switcher .stop:nth-last-child(-n+2) { grid-column:span 3; aspect-ratio:2.04 }
+      #switcher .stop:nth-last-child(-n+3) { aspect-ratio:1.37 }
     }
     @media (hover:hover) {
       #switcher .route-bar button:hover, #switcher #close-worlds:hover { background:rgba(240,250,255,.13) }

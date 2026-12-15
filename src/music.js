@@ -1,7 +1,8 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inSquall,inDunes} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes} from './line.js';
 import {wind,rainfall,rainLayers,strikes} from './storm-score.js';
+import {spills} from './voxel-terrain.js';
 import {galeAt} from './gale-line.js';
 import {localTime,meridian,front,swell,induction} from './dune-line.js';
 import {pours,presses,smithBeat,cycle,tilt} from './shifts.js';
@@ -44,7 +45,8 @@ const chart=[
  [4,2,5,7,4,3,2,5,4,6],
  [2,3,0,6,2,5,1,2,4,6],
  [4,5,2,3,7,4,2,6,3,7],
- [2,4,3,7,2,5,0,6,4,6]
+ [2,4,3,7,2,5,0,6,4,6],
+ [0,3,5,2,4,7,0,3,1,6]
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -240,6 +242,7 @@ export class Soundtrack {
      signal:[1,.575,.275,.42,.243,.16,.086,.03,.055,.041,.02],
      mist:[1,.48,.15,.062,.033],
      pulse:[1,.57,.263,.183,.194,.107,.037,.018],
+     chip:[1,0,.278,0,.128,0,.054,0,.032],
      wire:[1,.269,.023,.066,.023,.093,.035,.018,.062]
    };
    // Compile an instrument's periodic wave when the score first needs it.
@@ -1161,6 +1164,43 @@ export class Soundtrack {
    if(i===66||i===67)this.tap(t,.22,i===66?.388:.631,pan);
    if(i===76)this.bell(t+.126,246.941,.387,-.488);
  }
+ // Two filtered streams follow the listener past the actual ledges.
+ // Their sources fade out and stop when the scenery leaves the stage.
+ waterfallSound({s,high,world},t,inside){
+   const active=inVale(world)&&high<.991;
+   if(!active){
+     if(this.brooks){
+       for(const layer of this.brooks){
+         automate(layer.gain,0,t,.094);
+         layer.rumble.stop(t+.62);layer.hiss.stop(t+.62);
+       }
+       this.brooks=null;
+     }
+     return;
+   }
+   if(!this.brooks){
+     const c=this.ctx;
+     this.brooks=[-1,1].map(k=>{
+       const bus=gainNode(c,pan(c,this.motion,k*.734),0);
+       const low=toneFilter(c,bus,'lowpass',721,.637);
+       const high=toneFilter(c,gainNode(c,bus,.231),'bandpass',3729,.79);
+       const rumble=noiseSource(c,this.airBuffer,low,t,1.024+.18*k,true,.697+.472*k);
+       const hiss=noiseSource(c,this.airBuffer,high,t,1.419+.216*k,true,.952-.181*k);
+       return {gain:bus.gain,rumble,hiss,low};
+     });
+   }
+   const level=[0,0];
+   for(const [x,d,h,width] of spills){
+     const delta=(.956*s-9)-d;
+     const strength=clamp(width/12,.64,1.3)/(1+delta*delta*.0032);
+     level[x<=0?0:1]+=strength;
+   }
+   this.brooks.forEach(({gain,low},i)=>{
+     const rush=min(1,level[i]);
+     automate(gain,(.021+.156*rush)*(1-inside*.89)*(1-high),t,.135);
+     automate(low.frequency,417+1391*rush,t,.097);
+   });
+ }
  wildlife(t,id,i,n,pan){
    const k=i%8,j=floor(i/8),side=.66*sin(j*2.499)+pan*.19;
    if(id===6){
@@ -1211,6 +1251,20 @@ export class Soundtrack {
        for(let j=0;j<3;j++)this.note(notes[j],t+.071*j,.071-.012*j,1.776,'box',-.551+.466*j);
      }
      if(i===58)this.note(n[1],t+.062,.093,3.593,'pipe',-.239);
+   }else if(id===20){
+     // Interlocking plucked steps answer the rider across the terraces.
+     const cavern=j>=2&&j<=3,step=[2,3,4,5,3,2,4,3][k];
+     const peak=n[step]+(k===3||k===6?24:12);
+     this.note(peak,t+.018,cavern?.091:.053,cavern?1.489:.426,'box',side);
+     if(k===1||k===5||cavern)this.note(n[step]+12,t+.166,.035,.469,'harp',-side);
+     if(k%2===0&&j<9)this.note(n[[1,2,3,2][k/2]]+12,t+.091,.023,.238,'chip',-.4*side);
+     if(i>=60&&i<=69){
+       this.tap(t+.136,.125,.668,-.714);
+       this.tap(t+.223,.066,1.513,-.467);
+     }
+     if(i===38||i===43||i===49){
+       this.glide(t+.042,.483,[371,554,605,608,587,475],.052,-.434,-.624,'pipe');
+     }
    }else if(id===18){
      this.magnetosphere(t,i,n,pan);
    }else if(id===17){
@@ -1362,6 +1416,11 @@ export class Soundtrack {
      if(at>8.836&&at<25.39)this.luceReply(t+.153,at>20.41&&at<22.62?.418:-.422);
      else if(at<8.836)this.bell(t+.123,at<3.4?659.26:440,.692,.38-.15*at);
    }
+   if(!cat&&inVale(floor(this.elapsed/36))&&mod(this.elapsed,36)<24.9){
+     for(let j=0;j<4;j++)this.note([74,78,81,86][j],t+.154+j*.093,.101-.012*j,1.132,'box',-.651+.29*j);
+     if(mod(this.elapsed,36)>9.57&&mod(this.elapsed,36)<16.57)
+       this.glide(t+.629,.522,[402,481,607,726,670,435],.086,-.512,-.419,'pipe');
+   }
    if(!cat&&inSquall(floor(this.elapsed/36))&&mod(this.elapsed,36)<25.54){
      this.bell(t+.042,369.99,.534,-.452);
      this.bell(t+.312,554.365,.451,.636);
@@ -1452,9 +1511,13 @@ export class Soundtrack {
    const forge=inWorks(state.world)?windowed(-1.263,.427,20.168,21.513,age):0;
    const drains=inSewer(state.world)?windowed(-1.63,-.17,22.78,24.045,age):0;
    const hall=inMeridian(state.world)?windowed(-1.379,-.35,22.479,23.761,age):0;
-   automate(this.hallSend.gain,hall*.539+drains*.656+forge*.506,t,.137);
+   const vale=inVale(state.world);
+   const geode=vale?windowed(5.27,6.045,8.698,10.06,age):0;
+   this.waterfallSound(state,t,geode);
+   automate(this.hallSend.gain,hall*.539+drains*.656+forge*.506+geode*.733,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
+   if(vale)steel*=.444+.442*state.v/18;
    if(hall)steel*=.514+.39*state.v/18;
    if(squall)steel*=.512+.386*state.v/18;
    if(inDunes(state.world))steel*=.348+.459*state.v/18;

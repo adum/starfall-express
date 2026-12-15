@@ -14,7 +14,8 @@ const paths=[
  [3,5,0,1,2,4],
  [0,5,2,4,3,1]
 ];
-export const circuit=20,city=12,blizzard=13,atlantic=14,meridian=15,sewer=16,ironworks=17,lodestar=18,thunderbell=19;
+export const circuit=21,city=12,blizzard=13,atlantic=14,meridian=15,sewer=16,ironworks=17,lodestar=18,thunderbell=19,voxel=20;
+export const inVale=n=>n>0&&mod(n,circuit)===voxel;
 export const inSquall=n=>n>0&&mod(n,circuit)===thunderbell;
 export const inDunes=n=>n>0&&mod(n,circuit)===lodestar;
 export const inWorks=n=>n>0&&mod(n,circuit)===ironworks;

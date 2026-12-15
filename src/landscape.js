@@ -19,10 +19,11 @@ import {whiteout} from './whiteout.js';
 import {grandMeridian} from './meridian.js';
 import {gutterwick} from './gutterwick.js';
 import {stormCape} from './cape.js';
+import {voxelVale} from './voxel.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.
@@ -133,7 +134,7 @@ export class Landscape {
    return sqrt(m);
  }
  *build(){
-   if(!this.route.city&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.sewer&&!this.route.works&&!this.route.dunes&&!this.route.squall)yield* farRanges(this);
+   if(!this.route.city&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.sewer&&!this.route.works&&!this.route.dunes&&!this.route.squall&&!this.route.vale)yield* farRanges(this);
    yield;
    if(this.i>=6)yield* visitors[this.i-6](this);
    else if(this.i===1)yield* desert(this);

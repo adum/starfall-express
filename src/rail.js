@@ -1,5 +1,6 @@
 import {T,v,axisY,axisZ,sin,cos,sqrt,TAU,PI,abs,min,max,round,floor,clamp,smooth,mix,blend,tint,place,lerp,dir,cross,rng,hash} from './math.js';
 import {Shape} from './shape.js';
+import {valeSpan} from './voxel-line.js';
 import {galeSpan} from './gale-line.js';
 import {duneSpan} from './dune-line.js';
 import {millSpan} from './works-road.js';
@@ -157,7 +158,7 @@ export class Railway {
      yield;
    }
    let r=rng(this.route.index*153+3460);
-   for(let start=this.route.squall||this.route.dunes||this.route.works?-96:this.route.index===0?-48:0;start<432;start+=48){
+   for(let start=this.route.vale||this.route.squall||this.route.dunes||this.route.works?-96:this.route.index===0?-48:0;start<432;start+=48){
      const b=new Shape();
      const i=biomeAt(this.route.index);
      for(let s of [start,start+24]){
@@ -172,7 +173,8 @@ export class Railway {
              strip(b,a,q,2.373*k,-.319,.083,.079,0xcb8842,.647);
            }
          }
-       }else if(this.route.squall)galeSpan(b,this.route,s,strip);
+       }else if(this.route.vale)valeSpan(b,this.route,s,strip);
+       else if(this.route.squall)galeSpan(b,this.route,s,strip);
        else if(this.route.dunes)duneSpan(b,this.route,s,strip);
          else if(this.route.works)millSpan(b,this.route,s,strip,r);
        else if(this.route.sewer)ironWay(b,this.route,s,strip,r);
