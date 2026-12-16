@@ -1,6 +1,6 @@
 import {T,v,sin,cos,PI,clamp,max,min} from './math.js';
 import {makeUniforms,planetFor} from './weather.js';
-import {circuit,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
+import {circuit,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
 import {SECONDS,timeline} from './track.js';
 import {switcher,still,dissolve} from './switcher.js';
 import {Shape} from './shape.js';
@@ -10,7 +10,7 @@ import {Journey} from './journey.js';
 
 const preview=new URLSearchParams(location.search).get('preview')==='1';
 const target=preview?null:new URLSearchParams(location.search).get('world');
-if(target==='ironworks'||target==='lodestar'||target==='thunderbell'||target==='voxel'){
+if(target==='ironworks'||target==='lodestar'||target==='thunderbell'||target==='voxel'||target==='seafloor'||target==='piano'||target==='rumble'){
  const poster=document.getElementById('opening');
  for(const source of poster.querySelectorAll('source'))source.remove();
  poster.querySelector('img').src='./assets/'+target+'.webp';
@@ -40,7 +40,7 @@ async function launch(){
  const audio=preview?null:new Soundtrack(sound,bank);
  if(!preview)journey.stock.saloon.greet(canvas,view,audio);
  // Allow time to see the entrance as the train comes down from orbit.
- const arrival=i=>i?i*SECONDS+(inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const arrival=i=>i?i*SECONDS+(inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-1.83:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
  let jump=null,veil=null;
  const locate=preview?null:switcher(start,i=>{
    veil?.remove();veil=null;

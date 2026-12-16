@@ -123,6 +123,7 @@ const veilF=`
      fade=.44+.48*r+.21*lip+.16*vein;
    }
    fade*=1.-smoothstep(60.,218.,length(cameraPosition-pos));
+   if(biome==21.)fade*=1.-smoothstep(22.,81.,length(cameraPosition-pos));
    gl_FragColor=vec4(col,fade);
  }
 `.replace('modelMatrixFix','pos.x*.042+pos.z*.026');
@@ -160,7 +161,7 @@ function jellyGeometry(){
 export function jellyShader(view){
    return material(view.u,veilV,veilF,{transparent:true,depthWrite:false,forceSinglePass:true});
 }
-function jellyfish(land,spots){
+export function jellyfish(land,spots){
  const geo=jellyGeometry(),mat=land.view.jelly;
  const actors=[];
  for(let [x,y,z,scale] of spots){

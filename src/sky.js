@@ -1,4 +1,6 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
+import {rumbleSky} from './rumble-light.js';
+import {pianoSky} from './piano-light.js';
 import {atmosphere} from './weather.js';
 import {material} from './render.js';
 
@@ -70,6 +72,8 @@ const skyFrag=`
  ${surfaceFromOrbit}
  ${skyScenes}
  ${atlanticSky}
+ ${pianoSky}
+ ${rumbleSky}
  ${binarySky}
  void main(){
    vec3 d=normalize(worldDir);
@@ -87,7 +91,14 @@ const skyFrag=`
      col+=mix(vec3(.06,.87,.69),vec3(.59,.17,.93),smoothstep(-.9,.42,d.x))*
        (.17+texture2D(grain,vec2(u.x*.78+.01*now,.4)).x)*beam*.97;
    }
-   if(biome==20.){
+   if(biome==23.)col=riftSky(d);
+   else if(biome==22.)col=palaceSky(d);
+   else if(biome==21.){
+     col=mix(reefCeiling(d),col,smoothstep(sea-1.,sea+11.,altitude));
+     if(altitude>sea&&d.y<0.)
+       col=mix(col,reefSurface(d),smoothstep(0.,.066,-d.y)*smoothstep(0.,10.,altitude-sea));
+   }
+   else if(biome==20.){
      vec2 p=vec2(dot(d,normalize(vec3(-sunDir.z,0.,sunDir.x))),d.y-sunDir.y);
      float r=max(abs(p.x),abs(p.y));
      col=gradientSky(d)+sun*(.12*(1.-smoothstep(.12,.124,r))+.14*(1.-smoothstep(.089,.092,r))+.22*pow(glow,58.));
@@ -111,7 +122,7 @@ const skyFrag=`
    }else col=planet(col,d,orbDir,orbData,planetA,planetB,.67+night*.21,biome==1.||biome==4.?1.:0.,now);
    if(biome<6.)col=planet(col,d,normalize(vec3(.61,.3,-1.)),vec3(.044,-.12,0.),planetA,planetB,.67,1.,now);
    float cirrus=texture2D(grain,(d.xz/max(.12,d.y)+vec2(now*.003,0.))*.051).a;
-   if(biome!=14.&&biome!=18.&&biome!=19.&&biome!=20.)col=mix(col,cloudHigh,smoothstep(.48,.94,cirrus)*.26*smoothstep(-.09,.25,d.y));
+   if(biome!=14.&&biome<18.)col=mix(col,cloudHigh,smoothstep(.48,.94,cirrus)*.26*smoothstep(-.09,.25,d.y));
    if(high>.001){
      vec3 stars=cosmos(d);
      if(sector==3.){
@@ -271,7 +282,7 @@ export class Sky {
    this.stars.frustumCulled=false;this.stars.renderOrder=6;view.misc.add(this.stars);
  }
  bank(route){
-   if(route.vale)return new T.Group();
+   if(route.vale||route.reef||route.piano||route.rumble)return new T.Group();
    let list=[],rand=rng(route.index*191+366);
    for(let side of [-1,1]){
      const d=side>0?432:0;

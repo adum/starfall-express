@@ -91,7 +91,7 @@ export class Capsule {
    }
    // Short vents of steam as the bottom seal seats or releases.
    const since=sec>17?sec-22.449:world?age-.139:2;
-   if(since>0&&since<.68){
+   if(!state.submerged&&since>0&&since<.68){
      for(let k of [-1,1])for(let j=0;j<9;j++){
        let a=since-j*.0205;
        if(a<=0||a>.506)continue;

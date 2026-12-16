@@ -1,7 +1,7 @@
 {
   "title": "Starfall Express",
   "model": "gpt-6.3-astra",
-  "description": "A scarlet train rockets between twenty-one worlds, from the seas of Bellamar and the storm towers of Thunderbell Isles to the terraced waterfalls and glowing crystal caverns of Voxel Vale.",
+  "description": "A scarlet train rockets between twenty-four worlds. Dive beneath the waves at Pearl Reef, play along with Maestro Miso in Piano Palace and ride through a bouncing alien battle in Rumble Rift.",
   "entry": "index.html",
   "preview": "preview.jpg"
 }

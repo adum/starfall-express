@@ -1,6 +1,9 @@
 import {T,v,cross,dir,axisY,place,min,max,lerp,clamp,cos,sin,PI,rng} from './math.js';
 import {atmosphere} from './weather.js';
 import {valeLight} from './voxel-light.js';
+import {rumbleLight} from './rumble-light.js';
+import {pianoLight} from './piano-light.js';
+import {reefLight,reefCurrent} from './reef-light.js';
 import {squallLight} from './squall-light.js';
 import {ionLight} from './lodestar-light.js';
 import {worksLight} from './works-light.js';
@@ -23,6 +26,7 @@ const vert=`
  attribute vec4 ink;
  #ifdef USE_INSTANCING
    uniform float biome;
+   uniform float now;
    uniform vec4 soundings;
  #endif
  uniform mat4 shadowMatrix;
@@ -42,6 +46,7 @@ const vert=`
        point.xz+=flex*vec2(.271+gust*.691,-.094-.32*gust);
        point.y-=flex*(.092+.17*gust);
      }
+     ${reefCurrent}
    #endif
    P=point.xyz;
    N=normal;
@@ -145,6 +150,9 @@ const frag=`
    ${ionLight}
    ${squallLight}
    ${valeLight}
+   ${reefLight}
+   ${pianoLight}
+   ${rumbleLight}
    #ifdef RAIL
      vec3 railLight=mix(cold,veilB,.466);
      color=mix(color,railLight*1.178+.116,space*glow*smoothstep(.19,.61,base.b-base.r)*.893);
@@ -642,9 +650,9 @@ export class Renderer {
    this.misc.visible=false;
    scene.overrideMaterial=this.depth;
    renderer.setRenderTarget(this.shadows);
-   // Let the key on the moving cast pass through the solid roof. The same
-   // shell still occludes daylight in the baked exterior shadow map.
-   const under=route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
+   // Layer 1 keeps solid roofs and Oona's small facial features from
+   // casting shadows on the moving characters.
+   const under=route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
    if(under)sunCam.layers.disable(1);else sunCam.layers.enable(1);
    this.select(sunCam,under?86:141);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;this.misc.visible=true;
@@ -671,7 +679,7 @@ export class Renderer {
    }else if(!reflect)this.mirrorFresh=false;
    water.visible=this.hasSea!==false && state.high<.98;
    if(route.squall&&state.high<.999)this.stormCore.paint(this);
-   const glow=(route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
+   const glow=(route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
    if(glow){
      if(!this.glow)this.glow=new Radiance(this);
      this.glow.start(this);

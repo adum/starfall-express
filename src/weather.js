@@ -12,6 +12,9 @@ import {alienSkies,secondLight} from './exoplanets.js';
 import {encounter,palettes} from './starline.js';
 import atlas from './cumulus.webp';
 import {seaLight} from './cape-light.js';
+import {rumbleFog} from './rumble-light.js';
+import {pianoFog} from './piano-light.js';
+import {reefWater,reefFog} from './reef-light.js';
 
 export const worlds=[
  {name:'Bellamar',id:'coast',water:-13.5,
@@ -104,7 +107,19 @@ export const worlds=[
  {name:'Voxel Vale',id:'voxel',water:-10.5,
   zenith:0x2653bb,sky:0x46b8f3,horizon:0xfff4c5,haze:0x93d7ea,cloudLow:0x91c5f6,cloudHigh:0xfff9de,
   ambient:0x8b9ec7,direct:0xffefbb,sun:0xffed9d,sunYaw:-.453,sunY:.417,night:0,
-  planetA:0x1143bd,planetB:0x79fff1,orb:[.51,.351,.131,-.32],rings:0,deep:0x0562b5,shallows:0x25dbbd,foam:0xc1ffff}
+  planetA:0x1143bd,planetB:0x79fff1,orb:[.51,.351,.131,-.32],rings:0,deep:0x0562b5,shallows:0x25dbbd,foam:0xc1ffff},
+ {name:'Pearl Reef',id:'seafloor',water:33,
+  zenith:0x9dfff0,sky:0x17cde1,horizon:0x087bab,haze:0x075e90,cloudLow:0x2779ad,cloudHigh:0xb8fffa,
+  ambient:0x789ac5,direct:0xfff4cc,sun:0xfdfff4,sunYaw:-.77,sunY:.62,night:.06,
+  planetA:0x043798,planetB:0x19dfd7,orb:[-.34,.21,.14,.21],rings:0,deep:0x022a58,shallows:0x1bdbc8,foam:0xc5fffc},
+ {name:'Piano Palace',id:'piano',water:-58,
+  zenith:0x0c0a35,sky:0x34237c,horizon:0xea708c,haze:0x9c5081,cloudLow:0x271751,cloudHigh:0xff81c9,
+  ambient:0x5a5281,direct:0xf9d2a7,sun:0xffefb7,sunYaw:-.67,sunY:.35,night:.9,
+  planetA:0x522d84,planetB:0x55bfff,orb:[-.49,.286,.143,-.3],rings:0,deep:0x0c113e,shallows:0x5942a6,foam:0xffccac},
+ {name:'Rumble Rift',id:'rumble',water:-54,
+  zenith:0x271270,sky:0x2675c9,horizon:0xffdda5,haze:0xea9ebe,cloudLow:0x9659ac,cloudHigh:0x74ffe4,
+  ambient:0x908fbd,direct:0xffd893,sun:0xffec77,sunYaw:.138,sunY:.32,night:.23,
+  planetA:0xd72871,planetB:0xffda72,orb:[-.437,.354,.182,.32],rings:1,deep:0x3f155c,shallows:0xbc69f8,foam:0xffedbe}
 ];
 const space={
  zenith:0x060824,sky:0x141042,horizon:0x3c2b70,haze:0x463c7c,ambient:0x767dce,direct:0xffc6ac,
@@ -151,7 +166,14 @@ const lateSkies=[
  {zenith:0x162047,sky:0x433970,horizon:0xc2ace9,haze:0x8c71a7,cloudLow:0x262857,cloudHigh:0xf1c0df,
   ambient:0xa690bb,direct:0xafd9ff,sun:0xffbdaa,sunYaw:-.78,sunY:.183,night:.876},
  {zenith:0x2a1c68,sky:0x9661b4,horizon:0xffbb63,haze:0xe999ae,cloudLow:0x7161a1,cloudHigh:0xffcdb9,
-  ambient:0x967daf,direct:0xffaa5c,sun:0xffd665,sunYaw:-.256,sunY:.232,night:.452}
+  ambient:0x967daf,direct:0xffaa5c,sun:0xffd665,sunYaw:-.256,sunY:.232,night:.452},
+ {zenith:0x83cfff,sky:0x4274d9,horizon:0x1c448f,haze:0x182e6b,cloudLow:0x23317c,cloudHigh:0x83defa,
+  ambient:0x655c9c,direct:0x9dd5ff,sun:0xc0ffff,sunYaw:-.37,sunY:.49,night:.95,deep:0x090f3d,shallows:0x00dacc},
+ {zenith:0x08143a,sky:0x163c8d,horizon:0x7dfbe7,haze:0x2a829e,cloudLow:0x171f54,cloudHigh:0x8bfcdd,
+  ambient:0x506d91,direct:0xfed5ac,sun:0xe5f8ff,night:1,planetA:0x323ea1,planetB:0x71ffdf,orb:[.14,.331,.17,.16]},
+ {zenith:0x160737,sky:0x692389,horizon:0xffbb67,haze:0xde617d,cloudLow:0x5e398a,cloudHigh:0xff9296,
+  ambient:0x8676b2,direct:0xffc682,sun:0xffdc80,sunYaw:-.25,sunY:.2,night:.71,
+  planetA:0x1166cd,planetB:0x48ffdc,orb:[-.41,.296,.19,-.35]}
 ].map((over,i)=>({...worlds[i],...over}));
 export function planetFor(i){
  return (Math.floor(i/circuit)%2===0?worlds:lateSkies)[biomeAt(i)];
@@ -287,6 +309,7 @@ export const atmosphere=`
    return covered.x+covered.y;
  }
  float sat(float t){return clamp(t,0.,1.);}
+ ${reefWater}
  // The two curbs have different lamps. Their reflected streaks sweep across
  // the roof and the brass trim as the engine passes the sign pylons.
  vec3 cityShine(vec3 p,vec3 n,vec3 e,float gloss,float rim){
@@ -409,6 +432,9 @@ export const atmosphere=`
    ${dusk}
    ${squallFog}
    ${valeFog}
+   ${reefFog}
+   ${pianoFog}
+   ${rumbleFog}
    float layer=1.-exp(-d*mist*.015);
    float down=1.-smoothstep(-12.,170.,p.y);
    float rise=down*smoothstep(50.,143.,altitude);

@@ -1,4 +1,5 @@
 import {T,v,axisX,axisY,axisZ,sin,cos,PI,TAU,max,min,lerp,dir,cross,place,clamp,smooth,tint,mod,windowed,mix,blend} from './math.js';
+import {pianoInput,shortcuts} from './piano-input.js';
 import {Shape} from './shape.js';
 import {atmosphere} from './weather.js';
 import {rainLayers} from './storm-score.js';
@@ -151,6 +152,7 @@ export class Saloon {
  // the current coach and camera, including portrait crops and banked turns.
  greet(canvas,view,audio){
    const guests=Object.values(this.guests),p=v();
+   this.piano=pianoInput(view,audio,canvas);
    const hit=(x,y)=>{
      let best=1,nearest=null;
      for(const guest of guests){
@@ -163,6 +165,7 @@ export class Saloon {
      }
      // A tap on the den's resident rings the same bell as the rear
      // traveler. The targets only exist while the keeper is in frame.
+     if(!nearest&&view.keyboard)nearest=view.keyboard.hit(x,y);
      if(!nearest&&view.keeperTarget){
        for(const {node,radius,y:offset=0} of view.keeperTarget){
          p.set(0,offset,0).applyMatrix4(node.matrixWorld);
@@ -176,6 +179,7 @@ export class Saloon {
    };
    const signal=guest=>{
      if(!guest||this.time===undefined||document.hidden)return;
+     if(guest.pitch!==undefined){this.piano.play(guest);return}
      const t=this.time;
      if(t-guest.start<.264)return;
      if(guest.end<t+.511)guest.start=t-.37*guest.weight;
@@ -183,20 +187,24 @@ export class Saloon {
      guest.end=t+2.136;
      if(chime)audio.greeting(guest.id==='cat');
    };
-   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, or Maple the red panda in Voxel Vale. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
+   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
    canvas.setAttribute('aria-keyshortcuts','W C');
    canvas.tabIndex=0;
    canvas.addEventListener('pointermove',e=>{
      if(e.pointerType!=='touch')canvas.style.cursor=hit(e.clientX,e.clientY)?'pointer':'';
    },{passive:true});
    canvas.addEventListener('pointerdown',e=>{
-     if(e.isPrimary&&e.button===0)signal(hit(e.clientX,e.clientY));
+     if(e.button===0&&(e.isPrimary||view.keyboard))signal(hit(e.clientX,e.clientY));
    },{passive:true});
    addEventListener('keydown',e=>{
-     if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target!==canvas&&e.target!==document.body&&e.target!==audio.button&&!e.target.closest?.('#switcher'))return;
+     if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target!==canvas&&e.target!==document.body&&e.target!==audio.button&&!e.target.closest?.('#switcher,#piano'))return;
      if(document.getElementById('worlds')?.hidden===false)return;
      const k=e.key.toLowerCase();
      if(k==='c'||k==='w')signal(this.guests[k==='c'?'cat':'friend']);
+     if(view.keyboard){
+       const i=shortcuts.indexOf(k);
+       if(i>=0)this.piano.play(60+i);
+     }
    });
  }
  pivot(parent,x=0,y=0,z=0){
@@ -219,6 +227,7 @@ export class Saloon {
    const h={node,p,size,color,alpha,spark};this.halos.push(h);return h;
  }
  update(view,stock,state){
+   this.piano?.update();
    const t=this.time=state.t;
    for(const id in this.guests){
      const g=this.guests[id];

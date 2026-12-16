@@ -5,14 +5,17 @@ import {worksTurn,worksSpeed,worksShift,worksView} from './works-road.js';
 import {galeShift,galeSpeed,galeTurn,galeView,galeRise} from './gale-line.js';
 import {duneShift,duneSpeed,duneTurn,duneView} from './dune-line.js';
 import {valeShift,valeSpeed,valeTurn,valeRise,valeView} from './voxel-line.js';
-import {inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
+import {reefShift,reefSpeed,reefTurn,reefRise,reefView} from './reef-line.js';
+import {pianoShift,pianoSpeed,pianoTurn,pianoView} from './piano-line.js';
+import {rumbleView,rumbleTurn,rumbleShift,rumbleSpeed} from './rumble-line.js';
+import {inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
 import {hallTurn,hallShift,hallSpeed,timeInHall} from './meridian-base.js';
 import {capeTurn} from './headlands.js';
 import {gutterTurn,lockShift,lockSpeed,wickView} from './wick-route.js';
 import {inCity,inBlizzard,inAtlantic,inMeridian,inSewer} from './line.js';
 import {winterBend,passShift,passSpeed} from './drifts.js';
 import {subwayTurn,enclosed} from './district.js';
-import {camPhase} from './motion.js';
+import {camPhase,stroke} from './motion.js';
 import {airBend} from './starline.js';
 
 // A journey is parameterized by arc length. One leg is 432 m at cruising speed,
@@ -22,6 +25,9 @@ const gain=69;
 function ramp(t){const x=t*.25; return SPEED*t+gain*4*x*x*x*(1-.5*x)}
 export function timeline(t){
  const w=floor(t/SECONDS), sec=t-w*SECONDS;
+ const rift=inRumble(w)&&sec<SURFACE;
+ const palace=inPiano(w)&&sec<SURFACE;
+ const reef=inReef(w)&&sec<SURFACE;
  const vale=inVale(w)&&sec<24;
  const squall=inSquall(w)&&sec<24;
  const dunes=inDunes(w)&&sec<24;
@@ -29,14 +35,16 @@ export function timeline(t){
  const grotto=sec>5.114&&sec<20.42&&inBlizzard(w);
  const sewer=sec>1&&sec<23&&inSewer(w);
  const concourse=sec>1.711&&sec<13.068&&inMeridian(w);
- const s=sec<24 ? sec*18+(vale?valeShift(sec):squall?galeShift(sec):dunes?duneShift(sec):works?worksShift(sec):grotto?passShift(sec):concourse?hallShift(sec):sewer?lockShift(sec):0) : sec<28 ? 432+ramp(sec-24) : sec<32 ? 642+(sec-28)*87 : LEG-ramp(36-sec);
+ const s=sec<24 ? sec*18+(rift?rumbleShift(sec):palace?pianoShift(sec):reef?reefShift(sec):vale?valeShift(sec):squall?galeShift(sec):dunes?duneShift(sec):works?worksShift(sec):grotto?passShift(sec):concourse?hallShift(sec):sewer?lockShift(sec):0) : sec<28 ? 432+ramp(sec-24) : sec<32 ? 642+(sec-28)*87 : LEG-ramp(36-sec);
  const k=s>=HALFWAY?1:0;
  const d=s-k*LEG, age=sec-k*SECONDS;
  const boost=windowed(24,28,32,36,sec);
- const cam=camPhase(sec,w);
- return {world:w+k,flight:w,sec,age,s:d,raw:s,v:vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,
+ // Keep the hatches locked between flights. The jets light as the tail
+ // breaks the surface and cut out again before the next dive.
+ const submerged=inReef(w+k),cam=submerged?stroke:camPhase(sec,w);
+ return {world:w+k,flight:w,sec,age,s:d,raw:s,v:rift?rumbleSpeed(sec):palace?pianoSpeed(sec):reef?reefSpeed(sec):vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,submerged,
     seal:smooth(.425,5.241,cam),deploy:smooth(.064,1.028,cam),
-    fire:windowed(23.25,24.3,32.2,35.85,sec),
+    fire:submerged?windowed(26.37,27.18,32.2,33.46,sec):windowed(23.25,24.3,32.2,35.85,sec),
     space:windowed(513,680,950,1110,s),
     high:windowed(466,619,1015,1155,s),
     passage:windowed(467,570,1035,1155,s),t};
@@ -46,6 +54,9 @@ function heading(s,i) {
  let q=floor((s+384)/LEG),d=s-LEG*q,n=i+q;
  let phase=n===0 ? 0 : sin(n*9.41+.44)*9.25+sin(n*5.736);
  let a=sin(d*.02035+phase-.79)*.525+.132*sin(d*.0375-1.62-phase*.3);
+ if(inRumble(n))a=rumbleTurn(d);
+ if(inPiano(n))a=pianoTurn(d);
+ if(inReef(n))a=reefTurn(d);
  if(inVale(n))a=valeTurn(d,n);
  if(inSquall(n))a=galeTurn(d,n);
  if(inDunes(n))a=duneTurn(d,n);
@@ -66,12 +77,13 @@ function pitch(s){
 }
 export class Route {
  constructor(index){
+   this.rumble=inRumble(index);this.piano=inPiano(index);this.reef=inReef(index);
    this.index=index;this.vale=inVale(index);this.squall=inSquall(index);this.dunes=inDunes(index);this.works=inWorks(index);this.bella=inBellamar(index);this.city=inCity(index);this.blizzard=inBlizzard(index);this.atlantic=inAtlantic(index);this.station=inMeridian(index);this.sewer=inSewer(index);
    this.points=[];
    const pt=this.points;
    const at=(s,p)=>{
-     const land=this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
-     return place(p,0,this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
+     const land=this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
+     return place(p,0,this.reef?reefRise(s):this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
    };
    pt[904]=at(0,v());
    for(let sign of [-1,1]){
@@ -150,6 +162,9 @@ export function follow(camera,route,state,aspect){
    camera.up.lerp(axisY,cape).normalize();
  }
  const coast=route.bella&&bellamarView(camera,target,route,state,aspect,narrow,portrait);
+ const rift=route.rumble&&rumbleView(camera,target,route,state,aspect,narrow,portrait);
+ const palace=route.piano&&pianoView(camera,target,route,state,aspect,narrow,portrait);
+ const reef=route.reef&&reefView(camera,target,route,state,aspect,narrow,portrait);
  const vale=route.vale&&valeView(camera,target,route,state,aspect,narrow,portrait);
  const jets=route.squall&&galeView(camera,target,route,state,aspect,narrow,portrait);
  const sand=route.dunes&&duneView(camera,target,route,state,aspect,narrow,portrait);
@@ -161,6 +176,9 @@ export function follow(camera,route,state,aspect){
  camera.fov=max(52.55+hall*(23.268+.13*narrow)-clock*2.384+2.144*gaze+storm*3.65+smooth(1,.48,aspect)*10-parlor*mix(2.66,5.746,smooth(.826,1.315,aspect)),Math.atan((.326+.115*hall)/aspect)*360/PI)+boost*4.15+state.seal*2.82-door*4.33+1.915*portrait*state.deploy;
  if(cape)camera.fov=mix(camera.fov,max(53.312+5.23*narrow+8*portrait,Math.atan(.486/aspect)*360/PI),cape);
  if(coast)camera.fov=mix(camera.fov,coast.fov,coast.mixin);
+ if(rift)camera.fov=mix(camera.fov,rift.fov,rift.mixin);
+ if(palace)camera.fov=mix(camera.fov,palace.fov,palace.mixin);
+ if(reef)camera.fov=mix(camera.fov,reef.fov,reef.mixin);
  if(vale)camera.fov=mix(camera.fov,vale.fov,vale.mixin);
  if(jets)camera.fov=mix(camera.fov,jets.fov,jets.mixin);
  if(sand)camera.fov=mix(camera.fov,sand.fov,sand.mixin);

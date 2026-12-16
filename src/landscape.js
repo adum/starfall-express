@@ -1,6 +1,6 @@
 import {T,v,axisY,axisX,axisZ,sin,cos,TAU,PI,sqrt,abs,max,min,mix,clamp,smooth,lerp,place,blend,tint,rng,hash,noise,fbm,cross,dir,floor,ceil} from './math.js';
 import {Shape,Instances} from './shape.js';
-import {biomeAt} from './line.js';
+import {biomeAt,city} from './line.js';
 import {planetFor} from './weather.js';
 import {foundry} from './foundry.js';
 import {garden} from './garden.js';
@@ -20,10 +20,13 @@ import {grandMeridian} from './meridian.js';
 import {gutterwick} from './gutterwick.js';
 import {stormCape} from './cape.js';
 import {voxelVale} from './voxel.js';
+import {pearlReef} from './seafloor.js';
+import {rumbleRift} from './rumble.js';
+import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.
@@ -134,7 +137,7 @@ export class Landscape {
    return sqrt(m);
  }
  *build(){
-   if(!this.route.city&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.sewer&&!this.route.works&&!this.route.dunes&&!this.route.squall&&!this.route.vale)yield* farRanges(this);
+   if(this.i<city)yield* farRanges(this);
    yield;
    if(this.i>=6)yield* visitors[this.i-6](this);
    else if(this.i===1)yield* desert(this);
