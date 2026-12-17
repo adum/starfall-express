@@ -154,7 +154,7 @@ export function gardens(land,bed){
    const g=land.model(key,build);
    if(!g.userData.ranges){
      const large=range>90;
-     g.userData.ranges={eye:[0,range],shadow:[0,Math.min(large?64:46,range)]};
+     g.userData.ranges={eye:[0,range],shadow:[0,Math.min(large?56:31,range)]};
      // A nonzero start skips the distant bake in Instances.select.
      // Only large rocks and kelp need shadows at that resolution.
      if(!large)g.userData.ranges.bake=[1,range];

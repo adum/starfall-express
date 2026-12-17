@@ -1,6 +1,7 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw} from './line.js';
+import {mawScore} from './maw-score.js';
 import {riftScore,riftReply} from './rift-score.js';
 import {duet,harmony,encore,flourish} from './piano-score.js';
 import {pianoNote} from './piano-sound.js';
@@ -14,7 +15,7 @@ import {boreAt} from './headlands.js';
 import {reefs,waveAge} from './swell.js';
 import {gust,depth,shelf,blade,lee} from './drifts.js';
 import {enclosed} from './district.js';
-import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden} from './starline.js';
+import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole} from './starline.js';
 
 // Original score in D. Each crossing is fifteen 4/4 measures at 100 bpm.
 // Voicings move within two octaves as the rhythm thins out for the ascent.
@@ -52,7 +53,8 @@ const chart=[
  [0,3,5,2,4,7,0,3,1,6],
  [7,4,2,5,3,0,4,2,3,6],
  harmony,
- [2,2,3,6,4,2,3,5,4,6]
+ [2,2,3,6,4,2,3,5,4,6],
+ [2,5,2,4,5,2,5,3,0,6]
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -76,7 +78,8 @@ const crossingArps=[
  [4,3,2,1,3,2,1,2],
  [1,3,1,3,2,4,2,5],
  [5,4,3,2,1,2,4,3],
- [1,2,4,1,3,5,3,2]
+ [1,2,4,1,3,5,3,2],
+ [1,5,2,4,3,2,4,5]
 ];
 function gainNode(c,target,value=1){
  const g=c.createGain();g.gain.value=value;g.connect(target);return g;
@@ -313,6 +316,53 @@ export class Soundtrack {
    let c=this.ctx;
    noiseSource(c,this.clack,gainNode(c,pan(c,this.motion,side),gain),start,rate);
  }
+ catchPlate(t,level,rate,side){
+   const c=this.ctx;
+   noiseSource(c,this.catch,gainNode(c,pan(c,this.motion,side),level),t,rate);
+ }
+ // Two rough, detuned folds excite a changing throat cavity. The air
+ // through it picks up the same tremor, then trails the descending pitch.
+ growl(t,duration,hz,power,from,to){
+   const c=this.ctx,move=c.createStereoPanner?.(),end=t+duration;
+   if(move){
+     move.pan.setValueAtTime(from,t);move.pan.linearRampToValueAtTime(to,end);
+     move.connect(this.motion);
+   }
+   const out=gainNode(c,move||this.motion,0);
+   out.connect(gainNode(c,this.ambience,.51));
+   const rumble=toneFilter(c,gainNode(c,out,.59),'lowpass',243);
+   const mouth=toneFilter(c,gainNode(c,out,1.12),'bandpass',285,2.56);
+   const teeth=toneFilter(c,gainNode(c,out,.672),'bandpass',962,2.424);
+   const rasp=c.createWaveShaper();
+   rasp.curve=Float32Array.from({length:257},(_,j)=>Math.tanh((j-128)*.023));
+   rasp.connect(mouth);rasp.connect(teeth);
+   const air=noiseSource(c,this.airBuffer,gainNode(c,rasp,.286),t,.792,true);
+   air.connect(gainNode(c,teeth,.349));air.stop(end+.034);
+   const n=Math.ceil(duration*53);
+   const voices=[.68,.581,.43].map((gain,i)=>{
+     const osc=c.createOscillator();
+     if(i!==1)osc.setPeriodicWave(i===0?this.waves.pulse:this.waves.signal);
+     else osc.type='sawtooth';
+     osc.connect(gainNode(c,rumble,gain));
+     osc.connect(gainNode(c,rasp,gain));
+     osc.start(t);osc.stop(end+.005);
+     return osc;
+   });
+   for(let j=0;j<=n;j++){
+     const f=j/n,a=t+f*duration,phase=f*duration;
+     const open=windowed(0,.28,.41,.96,f);
+     const env=windowed(0,.126,.62,1,f)*(.68+.33*open);
+     const throb=.835+.187*sin(phase*105)+.161*sin(phase*141)+.17*hash(j,38);
+     const pitch=hz*(.871+.687*open-.329*f+.131*sin(phase*18)+.194*(hash(j,34)-.5));
+     const send=(p,value)=>j?p.linearRampToValueAtTime(value,a):p.setValueAtTime(value,a);
+     send(out.gain,power*env*throb);
+     send(mouth.frequency,174+open*197+hz+48*sin(46*phase));
+     send(teeth.frequency,514+511*open+93*sin(28*phase));
+     send(voices[0].frequency,.509*pitch);
+     send(voices[1].frequency,pitch);
+     send(voices[2].frequency,pitch*(1.033+.071*sin(37*phase)));
+   }
+ }
  hiss(start,gain,pitch,length,side,type='bandpass'){
    const c=this.ctx;
    let amp=gainNode(c,pan(c,this.motion,side),0),filter=toneFilter(c,amp,type,pitch,.861);
@@ -419,6 +469,24 @@ export class Soundtrack {
      const n=notes[[1,3,4,5,4,3][j%6]];
      this.note(n+12,t+.074,.067,1.986,'harp',.764*sin(j*.632));
      if(j%6===2)this.glide(t,1.616,[midi(n-5),midi(n),midi(n+2)],.036,-.417,.51);
+   }else if(kind===wormhole){
+     // An accelerating pair of glissandi meets at the blue lip. The
+     // voices part again as a rising harp figure spills into daylight.
+     if(i===91){
+       this.glide(t,1.92,[49,55,65,86,117,165,247,392,659],.098,-.71,.67,'mist');
+       this.glide(t,1.94,[784,678,523,392,294,220,146,98,49],.071,.76,-.73,'ooh');
+     }
+     if(i===96||i===106){
+       this.hiss(t+.11,.183,1320,1.281,i===96?-.27:.32);
+       this.glide(t+.123,.94,[184,86,57,43,39],.177,0,0,'mist');
+     }
+     if(i>=96){
+       for(let k=0;k<2;k++){
+         const p=(i-96)*2+k;
+         this.note(notes[1+p%5]+(p>13?24:12),t+.15*k,.067,1.12,'box',.78*sin(.69*p));
+       }
+     }
+     if(i===105)this.note(notes[1]+12,t+.22,.109,3.4,'harp');
    }else if(kind===garden&&j%3===0){
      for(const [a,k] of [4,3,1].entries())this.note(notes[k]+12,t+a*.146,.071,2.612,'harp',.65-.603*a);
      if(j===9)this.hiss(t,.058,2281,1.882,.416);
@@ -1258,9 +1326,20 @@ export class Soundtrack {
      }
      if(i===58)this.note(n[1],t+.062,.093,3.593,'pipe',-.239);
    }else if(id===seafloor){
-     // The rays pass over a slowly bending bass voice. Small pitched
-     // bubbles climb through the chord, with a bell from the wreck.
-     if(i===3||i===20||i===65||i===72){
+     // The calf answers a long, low call as the pair crosses overhead.
+     if(i===1){
+       const call=[68,82,119,146,148,147,168,195,189,146,110,98];
+       this.glide(t,3.18,call,.131,-.61,.75,'ooh');
+       this.glide(t+.15,3.01,call.map(h=>h*.503),.093,-.59,.61,'mist');
+       this.glide(t+1.31,1.7,[146,164,221,293,332,329,294,220,165],.073,-.75,.28,'ooh');
+     }
+     // The arch opens on the city, then the rays pass overhead.
+     if(i===23||i===39){
+       for(const [j,k] of [1,2,3,4,5,2,3,4,5].entries()){
+         this.note(n[k]+(j<5?12:24),t+j*.076,.059,2.08,'harp',.68-j*.17);
+       }
+     }
+     if(i===20||i===65||i===72){
        const hz=midi(n[1]-12);
        this.glide(t,2.67,[hz*.83,hz,hz*1.48,hz*1.51,hz*1.45,hz],.082,-.67,.49,'mist');
        this.glide(t+.23,1.95,[hz*2,hz*2.96,hz*3,hz*2.97,hz*2.28],.039,-.53,.28,'ooh');
@@ -1272,6 +1351,10 @@ export class Soundtrack {
      }
      if(k===0||k===6)this.note(n[k===0?4:2]+12,t+.05,.066,2.34,'box',-side);
      if(i===55||i===59)this.bell(t+.09,i===55?293.665:369.995,.46,-.69);
+     if(i===76||i===78){
+       const side=i===76?-1:1;
+       for(let j=0;j<5;j++)this.droplet(t+j*.096,midi(n[j+1]+12),side*(.77-.081*j),.047);
+     }
    }else if(id===20){
      // Interlocking plucked steps answer the rider across the terraces.
      const cavern=j>=2&&j<=3,step=[2,3,4,5,3,2,4,3][k];
@@ -1314,6 +1397,10 @@ export class Soundtrack {
    }
    const orbit=i>=90&&i<108;
    const chord=air?airChart[bar-10]:chart[id][bar],notes=chords[chord];
+   if(id===maw&&!air){
+     mawScore(this,i,when,notes);
+     return;
+   }
    if(id===rumble&&!air){
      riftScore(this,i,when,notes);
      return;
@@ -1322,6 +1409,10 @@ export class Soundtrack {
    const level=air?.81:1,pan=(hash(q,203)-.5)*.873;
    const passage=orbit?encounter(leg):-1;
    if(orbit)this.passage(when,i,passage,notes);
+   if((i===89&&id===seafloor)||(i===109&&inReef(leg+1))){
+     this.hiss(when,.22,440,.82,-.39,'lowpass');
+     this.hiss(when+.14,.14,1503,.64,.37);
+   }
    if(id===19&&i<=84)this.stormScore(when,i);
    if(i>109&&inSquall(leg+1))this.stormScore(when,i-120);
    if(id===0&&!air)this.regatta(when,i);
@@ -1443,6 +1534,11 @@ export class Soundtrack {
    const c=this.ctx;
    if(!this.enabled||!this.active||!c||c.state!=='running')return;
    const t=c.currentTime+.012;
+   if(!cat&&inMaw(floor(this.elapsed/36))&&mod(this.elapsed,36)>6&&mod(this.elapsed,36)<17.86){
+     this.whistle(t,false);
+     this.growl(t+.167,.744,74,.116,-.18,-.53);
+     return;
+   }
    if(!cat&&inRumble(floor((this.elapsed+2.5)/36))&&mod(this.elapsed+2.5,36)<27.4){
      riftReply(this,t);
      return;
@@ -1455,8 +1551,13 @@ export class Soundtrack {
    this.note(cat?93:88,t+.113,.078,1.037,'box',cat?.315:-.19);
    if(!cat&&inReef(floor(this.elapsed/36))&&mod(this.elapsed,36)<24.9){
      for(let i=0;i<4;i++)this.droplet(t+.152+i*.127,[370,440,554,740][i],-.6+.18*i,.081);
-     if(mod(this.elapsed,36)>8.44&&mod(this.elapsed,36)<14.72)
+     const at=mod(this.elapsed,36);
+     if(at>8.44&&at<14.72)
        this.glide(t+.27,.744,[293,440,554,557,493,440],.092,-.47,-.18,'ooh');
+     if(at>20.77){
+       this.glide(t+.14,.67,[293,392,444,440,390],.079,-.69,-.37,'pipe');
+       this.glide(t+.46,.67,[369,493,558,554,493],.072,.74,.46,'pipe');
+     }
    }
    if(!cat&&inBellamar(floor(this.elapsed/36))){
      const at=mod(this.elapsed,36);
@@ -1563,14 +1664,16 @@ export class Soundtrack {
    const vale=inVale(state.world);
    const geode=vale?windowed(5.27,6.045,8.698,10.06,age):0;
    this.waterfallSound(state,t,geode);
-   const dive=state.submerged?windowed(-2.67,-2.08,26.32,26.97,age):0;
-   automate(this.hallSend.gain,hall*.539+drains*.656+forge*.506+geode*.733+dive*.47,t,.137);
+   const dive=state.submerged?windowed(-3.09,-2.54,26.74,27.31,age):0;
+   const gorge=inMaw(state.world)?windowed(-1.81,.43,21.54,24.21,age):0;
+   automate(this.hallSend.gain,hall*.539+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
    if(vale)steel*=.444+.442*state.v/18;
    if(dive)steel*=.52+.26*state.v/18;
    if(inPiano(state.world))steel*=1-.79*windowed(-1.3,.2,23.2,25.12,age);
    if(inRumble(state.world))steel*=.39+.33*state.v/18;
+   if(gorge)steel*=mix(1,.169+.407*state.v/18,gorge);
    if(hall)steel*=.514+.39*state.v/18;
    if(squall)steel*=.512+.386*state.v/18;
    if(inDunes(state.world))steel*=.348+.459*state.v/18;

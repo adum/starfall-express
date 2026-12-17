@@ -12,8 +12,9 @@ export const reefWater=`
    vec4 beam=texture2D(grain,st);
    vec4 fine=texture2D(grain,st*vec2(3.7,-1.3));
    float light=pow(sat(dot(ray,sunDir)),6.);
-   float shafts=smoothstep(.42,.81,.47*beam.r+.37*beam.g+.16*fine.a);
-   water+=mix(vec3(.22,.83,.9),sun,.34)*(.21+.54*up)*shafts*(.46+.54*light)*(1.-.43*night);
+   float shafts=smoothstep(.427,.8,.47*beam.r+.37*beam.g+.16*fine.a);
+   shafts+=.29*smoothstep(.57,.79,.66*fine.g+.34*beam.r);
+   water+=mix(vec3(.22,.83,.9),sun,.31)*(.24+.61*up)*shafts*(.48+.52*light)*(1.-.43*night);
    return water+sun*pow(light,3.)*(.25-.08*night);
  }
  vec3 reefCeiling(vec3 ray){
@@ -47,13 +48,13 @@ export const reefFog=`
    if(biome==21.&&high<.999){
      float depth=1.-smoothstep(sea-8.,sea+8.,altitude);
      float fall=max(0.,d-13.);
-     float loss=1.-exp(-fall*(.0084+.00018*fall));
+     float loss=1.-exp(-fall*(.0052+.000069*fall));
      vec3 water=reefScatter(vEye/max(.01,d));
-     float up=smoothstep(11.,33.,p.y);
-     water=mix(water,sky,.11*up);
+     float up=smoothstep(11.,54.,p.y);
+     water=mix(water,sky,.09*up);
      if(p.y>sea-6.)water=reefCeiling(vEye/max(.01,d));
      // A longer path through water absorbs the reds first.
-     light.r*=1.-.42*depth*smoothstep(18.,78.,d);
+     light.r*=1.-.34*depth*smoothstep(26.,95.,d);
      amount=mix(amount,loss,depth);
      fog=mix(fog,water,depth);
      // A ray crossing the waterline sees the rippling interface first.
@@ -84,9 +85,26 @@ export const reefLight=`
      float sunlight=(.5+.68*smoothstep(.33,.7,a.x))*visibility;
      float beams=lace*sunlight*nearField*(.19+.81*nl);
      vec3 lit=color*(.85+.23*sunlight)+vec3(.035,.325,.40)*back*(.41+gloss);
+     float gleam=mix(.48,1.25,smoothstep(.29,.71,.68*a.r+.32*b.g));
+     lit+=base*gleam*vec3(.014,.115,.124)*(.39+.61*nl)*visibility;
      lit+=vec3(.022,.088,.123)*(1.-nl)*(.63+.47*max(-n.y,0.));
      lit+=vec3(.71,1.,.92)*beams*(.4+.6*base.g)*(1.-.6*night);
      lit=mix(lit,base*1.35,glow);
+     vec3 source=pearl.xyz-P;
+     float range=length(source);
+     float caress=exp(-range*.089)*(.58+.57*pearl.w);
+     lit+=vec3(1.,.59,.283)*caress*(.21+.79*max(0.,dot(n,normalize(source))));
+     // Only the great pearl uses finish byte 2. Thin bands of colour
+     // shift with the viewing angle across its polished surface.
+     if(abs(hue.a*255.-2.)<.24&&range<5.34){
+       float viewAngle=sat(dot(n,E));
+       float hueShift=viewAngle*7.32+n.y*1.42+.34*sin(now*1.73);
+       vec3 opal=vec3(.686,.598,.722)+.223*cos(hueShift+vec3(.28,2.,4.14));
+       float glint=sat(dot(n,normalize(E+vec3(-.59,.69,.26))));
+       lit=opal*(.86+.237*n.y)+vec3(.38,.36,.467)*pow(viewAngle,2.);
+       lit+=.324*pow(glint,11.)+.84*pow(glint,105.)+.68*back+.067*pearl.w;
+       lit+=vec3(.24,.29,.34)*pow(sat(dot(n,normalize(E+vec3(.36,-.28,-.03)))),94.);
+     }
      #ifdef ROCK
        float ripples=sin(P.z*5.+P.x*1.43+5.2*a.y+2.3*sin(.77*P.x+.46*P.z));
        lit*=1.+.064*ripples*nearField*max(n.y,0.);

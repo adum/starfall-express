@@ -1,5 +1,5 @@
 import {T,v,clamp,min,max,disposeTree} from './math.js';
-import {inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble} from './line.js';
+import {inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble,inMaw} from './line.js';
 import {Route,timeline,follow} from './track.js';
 import {setWeather} from './weather.js';
 import {tideShader} from './upsea.js';
@@ -41,12 +41,12 @@ class World {
  attach(view){
    view.solid.add(this.root);view.misc.add(this.air);
    view.batches=this.land.ground;
-   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble;
+   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble&&!this.route.maw;
    view.mirrorFresh=false;
  }
  dispose(){
    if(this.route?.squall){this.land?.view.stormCore?.release();this.land?.view.glow?.release()}
-   if(this.route?.works||this.route?.dunes||this.route?.piano)this.land?.view.glow?.release();
+   if(this.route?.works||this.route?.dunes||this.route?.piano||this.route?.maw)this.land?.view.glow?.release();
    if(this.route?.city)this.land?.view.releaseCity();
    if(this.route?.sewer){
      this.land?.view.glow?.release();
@@ -78,10 +78,10 @@ export class Journey {
    // are being built. Include the variants that only occur on later planets.
    const v=this.view,r=v.renderer;
    const samples=new T.Group(),g=new T.PlaneGeometry(1,1);
-   for(const mat of [v.depth,v.terrain,v.rail,v.jelly,this.transit.streamMat,this.transit.spaceMat,this.transit.wakeMat]){
+   for(const mat of [v.depth,v.terrain,v.rail,v.jelly,this.transit.streamMat,this.transit.spaceMat,this.transit.wakeMat,this.transit.throatMat]){
      samples.add(new T.Mesh(g,mat));
    }
-   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index))v.startLocal(index);
+   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index)||inMaw(index))v.startLocal(index);
    for(const mat of v.departure?[v.depth,v.surface]:[v.depth,v.surface,v.tides])samples.add(new T.InstancedMesh(g,mat,1));
    v.scene.add(samples);
    const shaders=r.compileAsync(v.scene,v.camera);
@@ -144,7 +144,7 @@ export class Journey {
  }
  render(t){
    const state=timeline(t),view=this.view;
-   if(view.departure)view.selectClimate(state.world,state.age);
+   if(view.departure)view.selectClimate(state);
    if(this.active?.i!==state.world)this.arrive(state.world);
    this.state=state;
    const {route,rail,land,starMesh}=this.active;
@@ -159,7 +159,7 @@ export class Journey {
    this.fx.update(route,state,this.stock,land,this.capsule,this.transit);
    view.draw(route,state);
    if(view.departure)view.prepareVoyage();
-   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
+   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble||route.maw)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
      if(land.upload!==false)view.primeTerrain(land);
      else if(state.age> -4.82){
        // Cast exactly the same shadow as on first sight of the land. The

@@ -1,6 +1,7 @@
 import {T,v,cross,dir,axisY,place,min,max,lerp,clamp,cos,sin,PI,rng} from './math.js';
 import {atmosphere} from './weather.js';
 import {valeLight} from './voxel-light.js';
+import {mawLight} from './maw-light.js';
 import {rumbleLight} from './rumble-light.js';
 import {pianoLight} from './piano-light.js';
 import {reefLight,reefCurrent} from './reef-light.js';
@@ -153,6 +154,13 @@ const frag=`
    ${reefLight}
    ${pianoLight}
    ${rumbleLight}
+   ${mawLight}
+   if(tunnel>0.){
+     float band=.5+.5*sin(passTime*3.29+3.72*refl.x+2.*refl.y);
+     vec3 glowColor=mix(cold,vec3(.989,.231,.787),band);
+     glowColor=mix(glowColor,vec3(1.,.64,.283),smoothstep(901.,977.,phase));
+     color+=glowColor*tunnel*(.326*back+.22*gloss+.04)*(1.-glow);
+   }
    #ifdef RAIL
      vec3 railLight=mix(cold,veilB,.466);
      color=mix(color,railLight*1.178+.116,space*glow*smoothstep(.19,.61,base.b-base.r)*.893);
@@ -403,10 +411,12 @@ export class Renderer {
      m.dispose();m.defines=other.defines;m.needsUpdate=true;
    }
  }
- selectClimate(world,age){
+ selectClimate({world,age,space}){
    const step=this.departure;
    if(!step||!this.frame)return;
-   if(age>24.58||age< -2.413){this.sail();return}
+   // The high waterline on the reef hides space earlier on descent.
+   // Keep the fast opening shader until an orbital sky is in view.
+   if(age>24.58||space>0){this.sail();return}
    if(world===step.active)return;
    if(world!==step.change?.world){this.sail();return}
    this.applyClimate(step.change.refs);
@@ -679,7 +689,7 @@ export class Renderer {
    }else if(!reflect)this.mirrorFresh=false;
    water.visible=this.hasSea!==false && state.high<.98;
    if(route.squall&&state.high<.999)this.stormCore.paint(this);
-   const glow=(route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
+   const glow=(route.maw||route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
    if(glow){
      if(!this.glow)this.glow=new Radiance(this);
      this.glow.start(this);

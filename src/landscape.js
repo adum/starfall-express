@@ -21,12 +21,13 @@ import {gutterwick} from './gutterwick.js';
 import {stormCape} from './cape.js';
 import {voxelVale} from './voxel.js';
 import {pearlReef} from './seafloor.js';
+import {blackjawPass} from './blackjaw.js';
 import {rumbleRift} from './rumble.js';
 import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.

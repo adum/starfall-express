@@ -73,6 +73,14 @@ const paneFrag=`
      col=mix(col,vec3(.72,.909,.992)+.119*lattice.g,frost);
      alpha+=.525*frost;
    }
+   if(tunnel>0.){
+     float ray=2.1*passTime+1.4*r.x+6.9*r.y+1.61*r.z+1.09*st.x;
+     float lace=pow(.5+.5*cos(2.*ray),8.);
+     vec3 glow=mix(cold,vec3(1.,.13,.733),.5+.5*sin(ray));
+     glow=mix(glow,vec3(1.,.626,.19),smoothstep(899.,972.,phase));
+     col=mix(col,glow*(.684+.63*lace)+.29*col,tunnel*.88);
+     alpha+=tunnel*(.093+.296*lace)*(.52+.48*rim);
+   }
    alpha*=(.449+.551*max(visor,spread))*(1.-.366*visor*contact);
    gl_FragColor=vec4(col,min(alpha,.857));
  }

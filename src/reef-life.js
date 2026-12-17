@@ -1,4 +1,4 @@
-import {T,v,TAU,PI,sin,cos,max,abs,clamp,mix,blend,smooth,rng} from './math.js';
+import {T,v,TAU,PI,sin,cos,max,abs,clamp,mix,blend,smooth,rng,mod,windowed} from './math.js';
 import {Shape} from './shape.js';
 
 // Three profiles share a forked tail. Only the tail is marked with
@@ -58,9 +58,9 @@ export function* shoals(land){
    [130,5.9,-9,5,2,8,1,1.06],[155,7,-6,8,1,14,1,1.29],[184,8.2,4,14,2,25,-1,.86],
    [195,9.8,-8,3,0,11,-1,1.26],[214,10.87,9,15,1,14,-1,.9],
    [249,12.84,6,12,2,18,1,1.33],[277,15.56,-6,8,1,18,-1,1.06],
-   [306,17.68,-8,3,0,9,1,1.36],[334,18.2,3,13,2,23,-1,1],
+   [306,17.68,-8,3,0,9,1,1.36],[334,18.2,3,13,2,23,-1,.82],
    [365,19.98,-7,7,0,14,-1,1.23],[384,21.2,6,17,1,17,1,1.17],
-   [418,22.49,-8,4,2,14,1,1.27],[455,24,6,10,0,16,-1,1.35],[489,25,-23,9,2,21,1,.96]
+   [418,22.49,-8,4,2,14,1,1.27],[438,23.69,6,10,0,16,-1,1.1],[489,25,-23,9,2,21,1,.96]
  ];
  for(let species=0;species<3;species++){
    const fishery=[];
@@ -93,6 +93,10 @@ export function* shoals(land){
        p.y=max(p.y,line.y+8.02-6.8*smooth(3.5,8.71,abs(p.x-line.x)));
        const clearance=smooth(-7,4,p.x-line.x);
        p.y=max(p.y,line.y+clearance*(13.67+sin(f.phase)));
+       // The chase camera rises over the city and the wreck. Have the
+       // shoal clear that whole arc as the tail of the train goes by.
+       const lift=smooth(-14,5,s-line.s)*smooth(18,3,abs(p.x-line.x));
+       p.y+=max(0,line.y+17.22+1.52*sin(f.phase)-p.y)*lift;
        dummy.rotation.set(0,(f.sign>0?0:PI)-f.sign*.31*cos(turn)+.116*sin(8*a),.183*cos(a),'YXZ');
        dummy.scale.setScalar(f.scale*smooth(6,5.21,abs(age)));
        dummy.updateMatrix();
@@ -103,6 +107,50 @@ export function* shoals(land){
    });
    yield;
  }
+}
+
+// A column of silver fish curls up beyond the wreck. Follow the tangent
+// of the current so each turn exposes a moving flash of silver belly.
+export function silverRun(land){
+ const b=new Shape(),count=584,r=rng(7284);
+ const nose=v(.86,.012),tail=v(-.72),dark=0x095398;
+ for(const k of [-1,1]){
+   const back=v(.103,.236),belly=v(.104,-.211),stripe=v(.134,-.017,k*.169);
+   b.tri(tail,back,stripe,dark,.29);
+   b.tri(back,nose,stripe,0x18bdd2,.32);
+   b.tri(stripe,nose,belly,0xfffcbc,-.42);
+   b.tri(tail,stripe,belly,0xa5fbff,-.41);
+   b.tri(v(-.53,k*.063),v(-1.09,k*.286),v(-.822),0xffc637,42/127);
+   b.tri(v(-.53,k*.063),tail,v(-.822),0xffd04a,42/127);
+ }
+ const mesh=new T.InstancedMesh(b.geometry(),land.view.surface,count);
+ mesh.name='Silver current';
+ mesh.userData.mobile=true;mesh.frustumCulled=false;
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ land.ground.add(mesh);
+ const shoal=Array.from({length:count},(_,i)=>({
+   id:(i+r())/count,phase:r(0,TAU),reach:r(-2.41,2.41),scale:r(.79,1.36)
+ }));
+ const fish=new T.Object3D();
+ land.updaters.push(({age})=>{
+   mesh.visible=age>11.11&&age<21.45;
+   if(!mesh.visible)return;
+   const t=age-18.23;
+   for(let i=0;i<count;i++){
+     const {id,phase,reach,scale}=shoal[i];
+     const u=mod(id+.051*t,1),a=u*10.86+1.18+.14*sin(.83*t);
+     const radius=15.34+4.37*cos(7*u+.46)+reach+.79*sin(2.16*t+phase);
+     const x=11.57+sin(a)*radius,z=-342+cos(a)*radius;
+     const lift=smooth(9,21,x);
+     const y=9.45+26.15*u+2.09*sin(phase)+.58*sin(4.61*t+phase)+lift*10*(1-u);
+     fish.position.set(x,y,z);
+     fish.rotation.set(.47*sin(5.31*t+phase)+.84*sin(11*u-t*3.3),a+.107*sin(phase+3.7*t),.19+.11*cos(phase+t*3),'YXZ');
+     fish.scale.setScalar(scale*windowed(0,.071,.92,1,u));
+     fish.updateMatrix();
+     mesh.setMatrixAt(i,fish.matrix);
+   }
+   mesh.instanceMatrix.needsUpdate=true;
+ });
 }
 
 // A manta's leading edge pulls the broad tips up first, then a slower
@@ -165,7 +213,7 @@ function manta(){
 export function rays(land){
  const {route,view}=land;
  const base=manta();
- for(const [s,time,x,y,size,yaw,beat] of [[61,1.81,-6,15,.73,.57,.44],[404,21.42,-9,16,1.13,.89,1.05],[419,21.61,8,13,.62,-.32,2.67],[445,23.26,-4,18,.78,-.5,.84]]){
+ for(const [s,time,x,y,size,yaw,beat] of [[384,20.84,-15,21,.81,.63,.44],[404,21.42,-9,16,1.13,.89,1.05],[419,21.61,8,13,.62,-.32,2.67],[425,22.81,-6,18,.78,-.5,.84]]){
    const m=new T.Mesh(base.clone(),view.surface),home=route.frame(s).xyz(x);
    m.userData.mobile=true;
    m.scale.setScalar(size);land.ground.add(m);

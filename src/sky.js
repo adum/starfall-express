@@ -1,4 +1,5 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
+import {mawSky} from './maw-light.js';
 import {rumbleSky} from './rumble-light.js';
 import {pianoSky} from './piano-light.js';
 import {atmosphere} from './weather.js';
@@ -74,6 +75,7 @@ const skyFrag=`
  ${atlanticSky}
  ${pianoSky}
  ${rumbleSky}
+ ${mawSky}
  ${binarySky}
  void main(){
    vec3 d=normalize(worldDir);
@@ -91,7 +93,8 @@ const skyFrag=`
      col+=mix(vec3(.06,.87,.69),vec3(.59,.17,.93),smoothstep(-.9,.42,d.x))*
        (.17+texture2D(grain,vec2(u.x*.78+.01*now,.4)).x)*beam*.97;
    }
-   if(biome==23.)col=riftSky(d);
+   if(biome==24.)col=passSky(d);
+   else if(biome==23.)col=riftSky(d);
    else if(biome==22.)col=palaceSky(d);
    else if(biome==21.){
      col=mix(reefCeiling(d),col,smoothstep(sea-1.,sea+11.,altitude));
@@ -282,7 +285,7 @@ export class Sky {
    this.stars.frustumCulled=false;this.stars.renderOrder=6;view.misc.add(this.stars);
  }
  bank(route){
-   if(route.vale||route.reef||route.piano||route.rumble)return new T.Group();
+   if(route.vale||route.reef||route.piano||route.rumble||route.maw)return new T.Group();
    let list=[],rand=rng(route.index*191+366);
    for(let side of [-1,1]){
      const d=side>0?432:0;

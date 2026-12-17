@@ -187,7 +187,7 @@ export class Saloon {
      guest.end=t+2.136;
      if(chime)audio.greeting(guest.id==='cat');
    };
-   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
+   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the monster in Blackjaw Pass or press W to whistle at it. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
    canvas.setAttribute('aria-keyshortcuts','W C');
    canvas.tabIndex=0;
    canvas.addEventListener('pointermove',e=>{

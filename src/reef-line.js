@@ -18,21 +18,22 @@ export function reefView(camera,target,route,{s,age:t},aspect,narrow,portrait){
  const beat=(a,b,c,d)=>windowed(a,b,c,d,t);
  const mixin=beat(-3.55,-1.68,24.14,26.93);
  if(!mixin)return;
- const shoal=beat(-.53,1.6,3.42,5.54),arch=beat(3.82,5.77,6.91,8.48);
- const hello=beat(8.87,11.59,14.16,16.39),wreck=beat(15.73,17.69,19.442,21.018);
- const rays=beat(19.93,21.86,23.77,25.61);
+ const arrival=beat(-2.33,-.94,-.07,1.84),shoal=beat(-.73,1.61,3.61,5.46),arch=beat(3.82,5.77,6.91,8.48);
+ const city=beat(6.34,8.72,10.21,11.97),hello=beat(8.87,11.59,14.16,16.39);
+ const wreck=beat(15.37,17.55,19.267,21.07),rays=beat(19.93,21.86,24.84,25.94);
+ const ascent=beat(22.14,23.82,24.97,26.09);
  const p=route.at(s),f=dir(route.at(s-14),route.at(s+23)),r=cross(f,axisY).normalize(),u=cross(r,f);
- const x=8.76-3.43*narrow-2.61*portrait-.82*arch-1.16*hello-.67*rays;
- const y=7.44+.67*narrow+.85*shoal-.79*arch-.82*hello+.64*wreck-1.06*rays;
+ const x=(8.31-3.18*narrow-2.76*portrait-1.23*arch-1.33*hello-.99*rays-1.96*city)*(1-.47*ascent);
+ const y=7.64+.63*narrow+3.77*arrival-1.94*shoal-1.63*arch+2.46*city-.96*hello+1.72*wreck-2.16*rays;
  const arm=f.clone().multiplyScalar(-Math.sqrt(16.7**2-x*x-y*y)).addScaledVector(r,x).addScaledVector(u,y);
  camera.position.sub(p).lerp(arm,mixin).setLength(16.7).add(p);
  camera.up.lerp(u,mixin).normalize();
  const ahead=dir(route.at(s-7),route.at(s+32)),right=cross(ahead,axisY).normalize(),up=cross(right,ahead);
- const aim=-1.4-.52*narrow-1.22*shoal-(3.72+1.28*narrow)*hello-3.1*wreck-1.51*rays;
- const height=4.62+.73*shoal+1.71*arch+1.52*hello+1.26*wreck+2.51*rays;
+ const aim=-1.4-.52*narrow-.74*shoal-(3.27+1.62*narrow)*hello-3.91*wreck-.48*rays+ascent*(2.28+.82*portrait);
+ const height=5.28+3.74*shoal+1.75*arch+3.69*city+3.45*hello+2.39*wreck+4.29*rays+.918*ascent;
  target.lerp(p.clone().addScaledVector(ahead,14.5).addScaledVector(right,aim).addScaledVector(up,height),mixin);
- return {mixin,fov:max(56.2+5.6*narrow+8.2*portrait+1.8*arch+4.4*hello+4.3*wreck+3.25*rays,
-   Math.atan((.51+.16*hello+.084*wreck)/aspect)*360/PI)};
+ return {mixin,fov:max(61.42+5.7*narrow+8.2*portrait+4.51*arrival+4.34*shoal+2.7*arch+6.36*city+4.1*hello+4.7*wreck+5.55*rays,
+   Math.atan((.569+.196*hello+.096*wreck+.048*rays+.098*ascent)/aspect)*360/PI)};
 }
 
 // Enamel girders with brass rubbing strips, pressure lamps and flared feet.

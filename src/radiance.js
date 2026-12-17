@@ -122,7 +122,7 @@ export class Radiance {
      render(front,back,this.blur,0,.92);
      prev=front;
    }
-   u.amount.value=(view.u.biome.value===22?.48:1)*(1-smooth(.07,.975,state.high));
+   u.amount.value=(view.u.biome.value===24?.68:view.u.biome.value===22?.48:1)*(1-smooth(.07,.975,state.high));
    render(null,source,this.resolve);
  }
  release(lost=false){

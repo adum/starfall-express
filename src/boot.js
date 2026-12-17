@@ -1,19 +1,24 @@
 import {T,v,sin,cos,PI,clamp,max,min} from './math.js';
 import {makeUniforms,planetFor} from './weather.js';
-import {circuit,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
+import {circuit,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
 import {SECONDS,timeline} from './track.js';
+import {encounter,wormhole} from './starline.js';
 import {switcher,still,dissolve} from './switcher.js';
 import {Shape} from './shape.js';
 import {Renderer} from './render.js';
 import {Soundtrack,soundBank} from './music.js';
 import {Journey} from './journey.js';
 
-const preview=new URLSearchParams(location.search).get('preview')==='1';
-const target=preview?null:new URLSearchParams(location.search).get('world');
-if(target==='ironworks'||target==='lodestar'||target==='thunderbell'||target==='voxel'||target==='seafloor'||target==='piano'||target==='rumble'){
+const params=new URLSearchParams(location.search);
+const preview=params.get('preview')==='1';
+const target=preview?null:params.get('world');
+const warp=!preview&&!target&&params.get('transition')==='wormhole';
+if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw'].includes(target)){
  const poster=document.getElementById('opening');
  for(const source of poster.querySelectorAll('source'))source.remove();
- poster.querySelector('img').src='./assets/'+target+'.webp';
+ // Let Blackjaw's opening stretch stay empty until the head actually rises.
+ const image=warp?'wormhole':target==='maw'?'maw-arrival':target;
+ poster.querySelector('img').src='./assets/'+image+'.webp';
 }
 const canvas=document.getElementById('ride');
 const sound=document.getElementById('sound');
@@ -33,21 +38,23 @@ async function launch(){
  // An optional deep link opens on a specific planet. The gallery always
  // starts at the coast, and the normal endless timetable takes over.
  let start=0;
- if(target)for(let i=0;i<circuit;i++)if(planetFor(i).id===target){start=i;break}
+ if(target||warp)for(let i=0;i<circuit;i++){
+   if(warp?encounter(i)===wormhole:planetFor(i).id===target){start=i;break}
+ }
  const linking=journey.embark(start);
  const bank=preview?null:soundBank();
  await linking;
  const audio=preview?null:new Soundtrack(sound,bank);
  if(!preview)journey.stock.saloon.greet(canvas,view,audio);
  // Allow time to see the entrance as the train comes down from orbit.
- const arrival=i=>i?i*SECONDS+(inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-1.83:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const arrival=i=>i?i*SECONDS+(inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
  let jump=null,veil=null;
  const locate=preview?null:switcher(start,i=>{
    veil?.remove();veil=null;
    view.express(i);
    jump={i,ready:false};deadline=-1;
  });
- let running=false,frame=0,last=-1,elapsed=arrival(start),paused=false,resize=true,state,blocked=false,deadline=-1;
+ let running=false,frame=0,last=-1,elapsed=warp?start*SECONDS+25.76:arrival(start),paused=false,resize=true,state,blocked=false,deadline=-1;
  let samples=0,late=0,rate=60;
  function draw(){
    if(resize){

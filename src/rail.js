@@ -1,6 +1,7 @@
 import {T,v,axisY,axisZ,sin,cos,sqrt,TAU,PI,abs,min,max,round,floor,clamp,smooth,mix,blend,tint,place,lerp,dir,cross,rng,hash} from './math.js';
 import {Shape} from './shape.js';
 import {valeSpan} from './voxel-line.js';
+import {mawSpan} from './maw-line.js';
 import {rumbleSpan} from './rumble-line.js';
 import {pianoSpan} from './piano-line.js';
 import {reefSpan} from './reef-line.js';
@@ -161,7 +162,7 @@ export class Railway {
      yield;
    }
    let r=rng(this.route.index*153+3460);
-   for(let start=this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works?-96:this.route.index===0?-48:0;start<432;start+=48){
+   for(let start=this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works?-96:this.route.index===0?-48:0;start<432;start+=48){
      const b=new Shape();
      const i=biomeAt(this.route.index);
      for(let s of [start,start+24]){
@@ -176,7 +177,8 @@ export class Railway {
              strip(b,a,q,2.373*k,-.319,.083,.079,0xcb8842,.647);
            }
          }
-       }else if(this.route.rumble)rumbleSpan(b,this.route,s,strip);
+       }else if(this.route.maw)mawSpan(b,this.route,s,strip);
+       else if(this.route.rumble)rumbleSpan(b,this.route,s,strip);
        else if(this.route.piano)pianoSpan(b,this.route,s,strip);
        else if(this.route.reef)reefSpan(b,this.route,s,strip);
        else if(this.route.vale)valeSpan(b,this.route,s,strip);
@@ -198,6 +200,7 @@ export class Railway {
    }
  }
  update(s){
-   for(let [a,b,m] of this.parts)m.visible=b>s-34&&a<s+382;
+   const behind=this.route.maw?96:34;
+   for(let [a,b,m] of this.parts)m.visible=b>s-behind&&a<s+382;
  }
 }

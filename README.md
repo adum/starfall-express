@@ -1,6 +1,6 @@
 # Starfall Express
 
-An endless 3D railway for Traindream. A scarlet train crosses twenty-four procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, then ride through the alien armies of Rumble Rift.
+An endless 3D railway for Traindream. A scarlet train crosses twenty-five procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, ride through the alien armies of Rumble Rift and cross the moonlit gorge at Blackjaw Pass.
 
 ![Starfall Express on the coast of Bellamar](starfall-express/assets/wide.jpg)
 
@@ -12,12 +12,20 @@ Serve the [starfall-express](./starfall-express/) folder with any static HTTP se
 python -m http.server 8000 --bind 127.0.0.1 --directory starfall-express
 ```
 
-Open [the railway](http://127.0.0.1:8000/), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
+Open [the railway](http://127.0.0.1:8000/), [Blackjaw Pass](http://127.0.0.1:8000/?world=maw), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
 
 - Select **Sound** to hear the score, the wheels and the weather.
 - Use the world picker in the lower left to jump between stops.
 - Press **W** or tap the rear passenger to wave. Watch for replies from the locals.
 - Press **C** or tap the cat to greet it.
+
+## Blackjaw Pass
+
+At the last stop before the next circuit, the track crosses an empty gorge. Watch the mist on the left as the train slows. A horned creature rises above the bridge, opens its jaws and lunges across the rails. Twelve sections of steel roll up from beneath the track and lock around the train. The creature tries twice to bite through them before retreating into the mist.
+
+The shield works automatically. Tap the creature or press **W** to make it squint and snort. Turn on **Sound** for the whistle, the locks snapping shut and the scrape of teeth on steel.
+
+![A huge horned creature lunges at the train as steel plates roll up around the carriages](starfall-express/assets/maw.webp)
 
 ## Rumble Rift
 
@@ -37,9 +45,17 @@ Turn on **Sound** to hear the original duet in D major. Tap the railway or Miso�
 
 ## Pearl Reef
 
-After Voxel Vale, the train keeps its glass canopy sealed and dives into a coral garden. Watch for manta rays above the limestone arch. When the train slows, tap Oona the octopus or press **W** to get a wave and a heart-shaped bubble. Listen for the bell as you pass the shipwreck. On the next circuit, moonlight turns the reef deep blue.
+After Voxel Vale, the train dives beneath a humpback and her calf. Follow the jellyfish through a limestone arch into a city of gilded towers and coral gardens. When the train slows, tap Oona the octopus or press **W**. She waves back, blows a heart-shaped bubble and lifts the great pearl from its shell.
 
-![Oona waving to the glass-covered train on the seafloor at Pearl Reef](starfall-express/assets/seafloor.webp)
+Listen for the ship’s bell as a school of silver fish spirals over the wreck. Manta rays lead the way to two giant seahorses. Wave again as you pass between them. On the next circuit, moonlight turns the reef deep blue.
+
+![Oona waving beside the great pearl and the towers of Pearl Reef](starfall-express/assets/seafloor.webp)
+
+## Wormhole
+
+Stay aboard after your first visit to Pearl Reef or [jump straight to a wormhole flight](http://127.0.0.1:8000/?transition=wormhole). The locomotive slips through a blue ring first. Watch the spiral reflected in the glass as the train banks toward the golden exit. The wormhole appears once in each group of nine flights, so it can connect different worlds on later laps.
+
+![Starfall Express entering a blue and violet wormhole beneath a ringed planet](starfall-express/assets/wormhole.webp)
 
 ## Voxel Vale
 
@@ -62,7 +78,7 @@ npm test
 npm start
 ```
 
-The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check local gallery assets and the timetable, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace and Rumble Rift. They also check the canopy during the dive, the train’s changing speed, the piano score, the size of each army, the airborne formations and the crowd’s response to a wave.
+The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check gallery assets and both timetables, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift and Blackjaw Pass. They also cover the underwater wildlife and pearl greeting, the piano score and keys, the airborne armies and crowd wave, clearance between the jaws and the moving shield, and the track, camera and music through orbital crossings.
 
 [boot.js](src/boot.js) starts the ride, [journey.js](src/journey.js) manages the active and incoming worlds, and [landscape.js](src/landscape.js) selects the generators. The railway, camera and orbital transitions share the timeline in [track.js](src/track.js).
 

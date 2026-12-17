@@ -2,6 +2,7 @@ import {T,v,axisX,axisY,axisZ,TAU,PI,dir,cross,place,orient,clamp,sin,cos,mix,rn
 import {Shape} from './shape.js';
 import {atmosphere} from './weather.js';
 import {material} from './render.js';
+import {tourLength} from './starline.js';
 
 const deepVert=`
  attribute vec4 ink;
@@ -97,7 +98,7 @@ export class Passage {
    this.id=id;this.kind=kind;this.mat=mat;this.view=view;
    this.root=new T.Object3D();view.misc.add(this.root);
    this.rand=rng(96273+id*37873);
-   this.alt=id>=8;
+   this.alt=id>=tourLength;
    this.shift=(id-route.index)*1200;
    this.center=route.at(816+this.shift);
    this.route=route;

@@ -100,24 +100,24 @@ function sail(b,r,z,y,w,h,tear){
  }
 }
 
-export function wreck(land,bed,g){
+export function wreck(land,bed,g,lamps){
  const b=new Shape(),r=rng(825);
  hull(b,r);anchor(b);
- const base=v(0,11.85,-4),mast=v(0,35.1,-4);
+ const base=v(0,11.85,-4),mast=v(0,40.1,-4);
  b.rod(base,mast,.623,cedar,12,.29,.347);
- for(let y of [15,21.3,26.7,30.42,34.72])b.cyl(v(0,y,-4),.66,.37,trim,10,.42);
- b.cyl(v(0,26.4,-4),1.48,1.14,oak,12,.18,2.02);
- b.hoop(v(0,27,-4),axisY,2,.136,trim,18);
- sail(b,r,-3.4,25.72,10.96,9.28,true);
- sail(b,r,-3.4,33.18,7.28,5.38,false);
+ for(let y of [15,21.3,29.7,34.42,39.72])b.cyl(v(0,y,-4),.66,.37,trim,10,.42);
+ b.cyl(v(0,29.4,-4),1.48,1.14,oak,12,.18,2.02);
+ b.hoop(v(0,30,-4),axisY,2,.136,trim,18);
+ sail(b,r,-3.4,28.72,12.23,12.28,true);
+ sail(b,r,-3.4,38.18,8.13,7.38,false);
  for(const k of [-1,1]){
    const a=v(k*6,13,-9.39),e=v(k*6,13,.75);
-   const end=v(0,26.74,-4);
+   const end=v(0,29.74,-4);
    for(let i=0;i<5;i++)b.rod(lerp(a,e,.25*i),end,.069,rope,6);
    for(let i=0;i<19;i++)b.rod(lerp(a,end,i*.046),lerp(e,end,i*.046),.058,rope,6);
  }
- b.rod(v(0,34,-4),v(0,18.9,-20),.08,rope,6);
- b.rod(v(0,34,-4),v(0,19.48,34.25),.087,rope,6);
+ b.rod(v(0,39,-4),v(0,18.9,-20),.08,rope,6);
+ b.rod(v(0,39,-4),v(0,19.48,34.25),.087,rope,6);
  // The foremast has snapped and fallen over the port rail.
  b.rod(v(0,12.1,11),v(0,17.13,11),.62,oak,10,.47,.5);
  b.rod(v(0,16.42,11),v(-12.11,23.51,15.34),.48,cedar,10,.26,.32);
@@ -126,10 +126,23 @@ export function wreck(land,bed,g){
    const a=v(-7.12,20.5,5.21+i*2.16),drop=r(1.06,6.6);
    b.quad(a,place(a,0,0,2.16),place(a,2,-drop,1.95),place(a,2,-drop,.13),0xb78658);
  }
+ // Amber storm lanterns survive on the bowsprit and the stern gallery.
+ const sockets=[v(0,19.72,35.2),v(4.11,18.84,-13.2),v(-4.11,18.84,-13.2),v(0,40.1,-4)];
+ for(const p of sockets){
+   b.cyl(place(p,0,.37,0),.131,1.02,verdigris,8,.47);
+   b.cyl(place(p,0,.84,0),.57,.31,trim,8,.57,.43);
+   b.cyl(place(p,0,1.55,0),.44,1.16,0xffad3e,8,-.93,.54);
+   b.cyl(place(p,0,2.29,0),.77,.53,verdigris,8,.29,.18);
+   for(let i=0;i<4;i++){
+     const a=i*.5*PI;
+     b.rod(place(p,.42*cos(a),.87,.42*sin(a)),place(p,.55*cos(a),2.18,.55*sin(a)),.06,trim,5,.46);
+   }
+ }
  const ship=b.mesh(land.view.surface,land.ground);
  ship.position.set(7.65,bed(7.65,-308)-2.96,-308);
  ship.rotation.set(-.109,-.186,.318,'YXZ');
  ship.updateMatrixWorld();
+ for(const p of sockets)lamps.push({p:place(p,0,1.55,0).applyMatrix4(ship.matrixWorld),size:7.5,c:0xff852d});
  for(let i=0;i<38;i++){
    const z=r(-20,21);
    const p=v(r(.52,1)*width(z),12.24+sheer(z),z).applyMatrix4(ship.matrixWorld);
