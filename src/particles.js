@@ -1,4 +1,5 @@
 import {T,v,axisY,sin,cos,PI,TAU,sqrt,hash,rng,place,mix,clamp,smooth,mod,windowed,lerp,dir,blend,max,min,floor} from './math.js';
+
 import {mawShift} from './maw-line.js';
 import {rumbleShift} from './rumble-line.js';
 import {pianoShift} from './piano-line.js';
@@ -44,7 +45,7 @@ const steam=`
      gl_FragColor=vec4(c,dye.a*(.71+.26*rim)*(1.-smoothstep(.86,.93,r)));
      return;
    }
-   if((biome==0.||biome==21.)&&seed>2.){
+   if((biome==0.||biome==21.||biome==29.)&&seed>2.){
      float l=length(p);
      if(l>1.)discard;
      float arc=1.-smoothstep(.014,.117,abs(l-.891));
@@ -66,6 +67,16 @@ const steam=`
    float light=sat(.57+.26*(p.y-p.x)+.53*(a.r-.5));
    vec3 c=mix(cloudLow,cloudHigh,light);
    c=mix(c,dye.rgb,.21+.47*light);
+   if(biome==28.&&high<.99){
+     float grit=texture2D(grain,st*2.38).a;
+     c=dye.rgb*(.65+.61*light);
+     alpha*=smoothstep(0.,.71,grit+.137);
+   }
+   if(biome==26.&&high<.99){
+     vec3 soot=seed>2.?dye.rgb:cloudHigh;
+     c=mix(c,soot*(.68+.48*light),1.-high);
+     alpha*=1.-smoothstep(.62,1.,r);
+   }
    if(seed>1.88&&biome==13.){
      float fray=s+(a.a-.58)*.39+.103*(a.g-.5);
      alpha=(1.-smoothstep(.248,.978,fray))*(.43+.772*a.a);
@@ -134,7 +145,7 @@ export class Atmospherics {
    const {age,world,t,s,seal,high}=state;
    // Sample the position of the chimney at emission, so the vapour is left
    // drifting over the curve. The last puffs escape before the canopy meets.
-   if(age<22.4&&!route.reef){
+   if(age<22.4&&!route.reef&&!route.sun&&!route.moon&&!route.junction&&!route.laundry){
      let rate=7.3,k=floor(t*rate);
      for(let j=0;j<19;j++){
        const id=k-j,a=t-id/rate;
@@ -144,6 +155,10 @@ export class Atmospherics {
        let n=hash(id,1),r=hash(id,2);
        const tunnel=route.blizzard?lee(s+35.17):0;
        alpha*=1-.69*tunnel;
+       if(route.embers)alpha*=.4;
+       if(route.castle)alpha*=.36;
+       if(route.jungle)alpha*=.28;
+       if(route.caverns)alpha*=.17;
        if(route.maw)alpha*=.46*smooth(11.73,10.58,age-a);
        if(route.rumble)alpha*=.25;
        if(route.piano)alpha*=.3-.21*windowed(7.4,9.5,15.3,16.4,age);

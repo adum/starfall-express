@@ -1,6 +1,6 @@
 # Starfall Express
 
-An endless 3D railway for Traindream. A scarlet train crosses twenty-five procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, ride through the alien armies of Rumble Rift and cross the moonlit gorge at Blackjaw Pass.
+An endless 3D railway for Traindream. A scarlet train crosses thirty-three procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, race through the alien armies of Rumble Rift and escape the jaws of Blackjaw Pass. Pass a castle under siege in the English countryside, follow the last campfires through a ruined city and ride under arches of plasma on the Sun. Watch the next rocket land at Moonbase Selene, then meet the travelers of Elsewhere Junction. Cross the moonlit roofs of The Star Laundry and follow a flooded causeway into The Sleeping Court. Then go underground to meet the mushroom folk of Glimmergill Caverns.
 
 ![Starfall Express on the coast of Bellamar](starfall-express/assets/wide.jpg)
 
@@ -12,16 +12,92 @@ Serve the [starfall-express](./starfall-express/) folder with any static HTTP se
 python -m http.server 8000 --bind 127.0.0.1 --directory starfall-express
 ```
 
-Open [the railway](http://127.0.0.1:8000/), [Blackjaw Pass](http://127.0.0.1:8000/?world=maw), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
+Open [the railway](http://127.0.0.1:8000/), [Glimmergill Caverns](http://127.0.0.1:8000/?world=caverns), [The Sleeping Court](http://127.0.0.1:8000/?world=jungle), [The Star Laundry](http://127.0.0.1:8000/?world=laundry), [Elsewhere Junction](http://127.0.0.1:8000/?world=junction), [Moonbase Selene](http://127.0.0.1:8000/?world=moon), [The Sun](http://127.0.0.1:8000/?world=sun), [The Last Fires](http://127.0.0.1:8000/?world=embers), [Kingsmere Castle](http://127.0.0.1:8000/?world=castle), [Blackjaw Pass](http://127.0.0.1:8000/?world=maw), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
 
 - Select **Sound** to hear the score, the wheels and the weather.
 - Use the world picker in the lower left to jump between stops.
 - Press **W** or tap the rear passenger to wave. Watch for replies from the locals.
 - Press **C** or tap the cat to greet it.
 
+## Glimmergill Caverns
+
+Follow the rails under dripping limestone into three flooded chambers. Four-armed growers tend luminous pears and fill wicker hampers. Beyond the first crossing, a pair of sawyers cut timber while the wheelwrights fit an axle and lower a crooked cart body onto its wheels. Look left for a little freight train carrying the harvest.
+
+In the last cavern, drumbeats pass from bank to bank. Three rings of lantern bearers circle each set of organ pipes. The middle ring moves against the other two. Watch the offering bowls as the keepers lift the fruit and the shrine opens its eyes.
+
+Tap a mushroom person or the glowing fruit in the shrine, or press **W**. The workers wave with a free hand and a brood of tiny mushrooms floats up from the water. Turn on **Sound** to hear the water drops, hammers and choir echo through the caves.
+
+![Lantern bearers circle the great mushroom shrine above the railway](starfall-express/assets/caverns.webp)
+
+## The Sleeping Court
+
+The railway crosses a lotus moat between rows of kneeling guardians. Follow the stone serpents to the great smiling face above the gate. Inside, strangler figs have pried apart the colonnade. Gibbons swing overhead, orchids grow in the cracks and shafts of sunlight find their way down to the rails.
+
+Tap a carved face or an elephant, or press **W**, to send up a cloud of blue butterflies. Listen for one bird answering another across the water. Through the second gate, look for the staircase climbing out of the lake as the train takes flight.
+
+![Stone guardians flank the causeway to a vine-covered gate](starfall-express/assets/jungle.webp)
+
+## The Star Laundry
+
+Who washes the stars? Mrs. Mallow scrubs them in a copper tub. A walrus turns the wringer, a sleepy hare pins the stars up to dry and an owl blows them back into the sky. Follow the flying bed past the sleeping tabby on the last roof.
+
+Tap a worker or the moon, or press **W**, to wake the moon and let loose a shower of stars. Turn on **Sound** to hear the illustrated splash, squeak, click and puff in time with the music box.
+
+![Mrs. Mallow scrubs a star above the sleeping city](starfall-express/assets/laundry.webp)
+
+## Elsewhere Junction
+
+Six lines meet above a blue gas giant. A lantern whale pulls the Pelago line’s aquarium cars into platform one while the Vespa train buzzes overhead. Floris opens its petals for boarding. Across the tracks, a walking beetle unloads luggage that can walk away on its own. Look up to catch Orbit running upside down.
+
+Sol, the six-armed stationmaster, punches a star out of your ticket with a mechanical goldfish. Watch for a crab with a camera, then look closely at the photograph it sends back. The lanterns on Vela’s antlers swing as she bends down to meet the Express. A tiny train of bubbles follows her sneeze. On the way out, KITE flies overhead on rails of light.
+
+Open **Station views** in the upper left to replay the stop from three angles. Each ride joins the regular timetable on departure.
+
+- [Ride the Express](http://127.0.0.1:8000/?world=junction) and press **W** to wave to the whole platform. Try it as the mail train passes, when the photographer lines up the shot and when KITE comes through the gate.
+- [Follow the trains](http://127.0.0.1:8000/?world=junction&view=trains) to race alongside Orbit and watch Floris board. Tap an aquarium window for a kiss, or a portal to send a call through to the other end of the line.
+- [Meet the locals](http://127.0.0.1:8000/?world=junction&view=locals) at the taxi rank, baggage claim and boarding queues. Tap the orrery to light up all six lines, wake the suitcases on the carousel and whistle to the departing Express.
+
+Turn on **Sound** to hear the announcements and the 38 musical replies. In the two close-up tours, **W** greets whoever the camera is following. You can also tap an individual passenger and watch their greeting translate. The next circuit brings new passengers and a sunset over the clouds.
+
+![A lantern whale and the suspended honeycomb train meet the Express at Elsewhere Junction](starfall-express/assets/junction.webp)
+
+## Moonbase Selene
+
+Watch two rockets settle onto the lunar plain. A crane swings a new pressure cabin into place as robots weld the frame. Catch the commuter train crossing above the station, then look for sunflowers and banana trees inside the glasshouses. Look for a four-legged robot bounding past with baskets of ice. At the mine, a bucket wheel feeds the loading line. Watch the empty hoppers fill before the freight train passes under your wheels. A third rocket lifts off as the Express heads back to orbit.
+
+Press **W** or tap an astronaut, rocket, rover or robot to call over a pilot on a jetpack. Turn on **Sound** for the radio reply. On the next circuit, sunlight falls across the base from the other side and different continents face the Moon.
+
+![One rocket on the pad and another descending over the greenhouses at Moonbase Selene](starfall-express/assets/moon.webp)
+
+## The Sun
+
+Look down through the sleepers as the train descends toward the photosphere. Bright streams of plasma twist around three small sunspots beneath the eruptions. Three giant boils swell beside the rails, burst into showers of glowing drops and send ripples under the train. The carriages stay sealed under glass as the rails pass through two arches of plasma and coronal mass ejections rise into the sky.
+
+Tap a plasma arch or a rising eruption, or press **W**, to launch twin fountains beside the track. Turn on **Sound** to hear each boil pop on its own side of the train between the deeper rumbles of the eruptions.
+
+![The train passing a rising boil on the Sun with an arch of plasma ahead](starfall-express/assets/sun.webp)
+
+## The Last Fires
+
+Ash drifts between roofless buildings. The glow of a barrel fire catches the edge of a hood. Some fires burn close to the rails. Others flicker in distant clearings or across a flooded street on wooden piers. Look for a boatman carrying a lantern through the reflections.
+
+Choose **The Last Fires** again to see a different route through the ruins. A derelict fairground, a ruined abbey or an abandoned power station marks the approach. Further on, you might pass under a station clock, glimpse a listing ferry or find the remains of an aircraft among the burned trees. The five landmarks change on every return, along with the camps, wind and soundscape.
+
+Tap a fire or press **W**. The flames rise, a bell answers, and the figures lift their heads. Turn on **Sound** to hear the wood crackle on either side of the track.
+
+![Firelight on the cloaks of a group gathered beside the train](starfall-express/assets/embers.webp)
+
+## Kingsmere Castle
+
+Beyond the mill and the sheep pastures, the first flaming stones arc over the hills. Cross the river and follow the cavalry to a castle flying the royal lions and the cross of St George. The train passes between the siege engines and the moat, then runs alongside the gatehouse as three battering rams strike, archers loose volleys and soldiers climb the walls.
+
+Tap the castle or press **W** for a salute, a flight of white doves and a horn fanfare. Turn on **Sound** for the pipe and tabor, hoofbeats and the crash of stones against the wall. Pick Kingsmere again for a fresh battle. The formations, volleys, firing times and targets change on each visit. On alternate circuits the train arrives at sunset.
+
+![The Starfall Express passing Kingsmere Castle as archers fire and troops climb to the battlements](starfall-express/assets/castle.webp)
+
 ## Blackjaw Pass
 
-At the last stop before the next circuit, the track crosses an empty gorge. Watch the mist on the left as the train slows. A horned creature rises above the bridge, opens its jaws and lunges across the rails. Twelve sections of steel roll up from beneath the track and lock around the train. The creature tries twice to bite through them before retreating into the mist.
+After Rumble Rift, the track crosses an empty gorge. Watch the mist on the left as the train slows. A horned creature rises above the bridge, opens its jaws and lunges across the rails. Twelve sections of steel roll up from beneath the track and lock around the train. The creature tries twice to bite through them before retreating into the mist.
 
 The shield works automatically. Tap the creature or press **W** to make it squint and snort. Turn on **Sound** for the whistle, the locks snapping shut and the scrape of teeth on steel.
 
@@ -51,9 +127,17 @@ Listen for the ship’s bell as a school of silver fish spirals over the wreck. 
 
 ![Oona waving beside the great pearl and the towers of Pearl Reef](starfall-express/assets/seafloor.webp)
 
+## The Fold
+
+[Fly into The Fold](http://127.0.0.1:8000/?transition=fold). A wave spreads out from the locomotive, draining the color from the train and the sky. The rings of a planet buckle. Look up for a second Starfall Express riding upside down as the two musical voices slide together. Color sweeps back along the cars on the way out.
+
+The Fold appears once in each group of ten flights. On the first circuit you can also reach it by staying aboard after The Last Fires.
+
+![Color draining from the train and a ringed planet in The Fold](starfall-express/assets/fold.webp)
+
 ## Wormhole
 
-Stay aboard after your first visit to Pearl Reef or [jump straight to a wormhole flight](http://127.0.0.1:8000/?transition=wormhole). The locomotive slips through a blue ring first. Watch the spiral reflected in the glass as the train banks toward the golden exit. The wormhole appears once in each group of nine flights, so it can connect different worlds on later laps.
+Stay aboard after your first visit to Pearl Reef or [jump straight to a wormhole flight](http://127.0.0.1:8000/?transition=wormhole). The locomotive slips through a blue ring first. Watch the spiral reflected in the glass as the train banks toward the golden exit. The wormhole appears once in each group of ten flights, so it can connect different worlds on later laps.
 
 ![Starfall Express entering a blue and violet wormhole beneath a ringed planet](starfall-express/assets/wormhole.webp)
 
@@ -78,7 +162,7 @@ npm test
 npm start
 ```
 
-The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check gallery assets and both timetables, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift and Blackjaw Pass. They also cover the underwater wildlife and pearl greeting, the piano score and keys, the airborne armies and crowd wave, clearance between the jaws and the moving shield, and the track, camera and music through orbital crossings.
+The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check gallery assets and both timetables, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court and Glimmergill Caverns. They also cover the underwater wildlife and pearl greeting, the piano score and keys, the airborne armies and crowd wave, clearance between the jaws and the moving shield, the siege trajectories and sound cues, the campfires and hooded figures, the solar eruptions, bursting boils and plasma fountains, the Moon’s landings, construction, traffic and jetpack greeting, the visiting trains and passenger greetings at the Junction, the illustrated characters and sound effects in The Star Laundry, the carved gates and wildlife in The Sleeping Court, the cavern clearances, work rhythms, offerings and spore greetings, and the track, camera and music through orbital crossings.
 
 [boot.js](src/boot.js) starts the ride, [journey.js](src/journey.js) manages the active and incoming worlds, and [landscape.js](src/landscape.js) selects the generators. The railway, camera and orbital transitions share the timeline in [track.js](src/track.js).
 

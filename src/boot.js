@@ -1,23 +1,28 @@
 import {T,v,sin,cos,PI,clamp,max,min} from './math.js';
 import {makeUniforms,planetFor} from './weather.js';
-import {circuit,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
+import {circuit,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
 import {SECONDS,timeline} from './track.js';
-import {encounter,wormhole} from './starline.js';
+import {encounter,wormhole,fold} from './starline.js';
 import {switcher,still,dissolve} from './switcher.js';
 import {Shape} from './shape.js';
 import {Renderer} from './render.js';
 import {Soundtrack,soundBank} from './music.js';
 import {Journey} from './journey.js';
+import {opening as stationStart} from './junction/views/replay.js';
+import {stationMenu} from './junction/views/menu.js';
 
 const params=new URLSearchParams(location.search);
 const preview=params.get('preview')==='1';
 const target=preview?null:params.get('world');
-const warp=!preview&&!target&&params.get('transition')==='wormhole';
-if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw'].includes(target)){
+const transition=!preview&&!target&&params.get('transition');
+const warp=transition==='fold'?fold:transition==='wormhole'?wormhole:null;
+if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw','castle','embers','sun','moon','junction','laundry','jungle','caverns'].includes(target)){
  const poster=document.getElementById('opening');
  for(const source of poster.querySelectorAll('source'))source.remove();
- // Let Blackjaw's opening stretch stay empty until the head actually rises.
- const image=warp?'wormhole':target==='maw'?'maw-arrival':target;
+ // Open on the approach to preserve the reveal of the main landmarks.
+ let image=warp?transition:target;
+ if(['maw','castle','moon','junction','laundry','jungle','caverns'].includes(target))image+='-arrival';
+ if(['junction','laundry','jungle','caverns'].includes(target)&&innerWidth/innerHeight<.7)image=target+'-portrait';
  poster.querySelector('img').src='./assets/'+image+'.webp';
 }
 const canvas=document.getElementById('ride');
@@ -39,7 +44,7 @@ async function launch(){
  // starts at the coast, and the normal endless timetable takes over.
  let start=0;
  if(target||warp)for(let i=0;i<circuit;i++){
-   if(warp?encounter(i)===wormhole:planetFor(i).id===target){start=i;break}
+   if(warp?encounter(i)===warp:planetFor(i).id===target){start=i;break}
  }
  const linking=journey.embark(start);
  const bank=preview?null:soundBank();
@@ -47,14 +52,19 @@ async function launch(){
  const audio=preview?null:new Soundtrack(sound,bank);
  if(!preview)journey.stock.saloon.greet(canvas,view,audio);
  // Allow time to see the entrance as the train comes down from orbit.
- const arrival=i=>i?i*SECONDS+(inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const arrival=i=>i?i*SECONDS+(inCaverns(i)?-1.63:inLaundry(i)?-1.96:inJungle(i)?-2.22:inJunction(i)?-2.47:inMoon(i)?-2.24:inSun(i)?-2.34:inEmbers(i)?-1.92:inCastle(i)?-2.42:inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const requested=target==='junction'&&params.get('view');
+ let stationView=requested==='trains'||requested==='locals'?requested:'';
+ const entry=i=>stationView?i*SECONDS+stationStart:arrival(i);
  let jump=null,veil=null;
- const locate=preview?null:switcher(start,i=>{
+ function travel(i,mode=''){
    veil?.remove();veil=null;
    view.express(i);
-   jump={i,ready:false};deadline=-1;
- });
- let running=false,frame=0,last=-1,elapsed=warp?start*SECONDS+25.76:arrival(start),paused=false,resize=true,state,blocked=false,deadline=-1;
+   jump={i,mode,ready:false};deadline=-1;
+ }
+ const locate=preview?null:switcher(start,travel);
+ const views=preview?null:stationMenu(travel);
+ let running=false,frame=0,last=-1,elapsed=warp?start*SECONDS+25.76:entry(start),paused=false,resize=true,state,blocked=false,deadline=-1;
  let samples=0,late=0,rate=60;
  function draw(){
    if(resize){
@@ -62,7 +72,9 @@ async function launch(){
      rate=preview&&max(innerWidth,innerHeight)<660?30:60;
      resize=false;
    }
-   state=journey.render(elapsed);
+   state=journey.render(elapsed,stationView);
+   if(stationView&&!inJunction(state.world))stationView='';
+   views?.(state,stationView,!!jump&&jump.i!==state.world);
    audio?.update(state);
    if(!jump)locate?.(state.world);
  }
@@ -78,7 +90,8 @@ async function launch(){
    const next=elapsed+clamp(delta*.001,0,.100);
    let sheet;
    if(jump?.ready){
-     elapsed=arrival(jump.i);
+     stationView=jump.mode;
+     elapsed=entry(jump.i);
      sheet=jump.sheet;jump=null;
      audio?.restart();journey.restart();
    }else if(!jump||!state||timeline(next).world===state.world){

@@ -21,13 +21,21 @@ import {gutterwick} from './gutterwick.js';
 import {stormCape} from './cape.js';
 import {voxelVale} from './voxel.js';
 import {pearlReef} from './seafloor.js';
+import {starLaundry} from './laundry.js';
+import {glimmergill} from './caverns.js';
+import {sleepingCourt} from './jungle.js';
+import {elsewhere} from './junction.js';
+import {moonbase} from './moon.js';
+import {photosphere} from './sun.js';
+import {lastFires} from './embers.js';
+import {kingsmere} from './kingsmere.js';
 import {blackjawPass} from './blackjaw.js';
 import {rumbleRift} from './rumble.js';
 import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.

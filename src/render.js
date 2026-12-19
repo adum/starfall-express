@@ -1,6 +1,29 @@
 import {T,v,cross,dir,axisY,place,min,max,lerp,clamp,cos,sin,PI,rng} from './math.js';
 import {atmosphere} from './weather.js';
 import {valeLight} from './voxel-light.js';
+import {emberLight,emberWater,fireCount,perFire} from './embers-light.js';
+import {greenhouseV,greenhouseF} from './moon-glass.js';
+import {exhaustV,exhaustF} from './moon-exhaust.js';
+import {level as junctionLevel} from './junction/map.js';
+import {gateV,gateF} from './junction/terminal/portals.js';
+import {glassV,glassF,depthsF} from './junction/glass.js';
+import {atlasV,atlasF} from './junction/terminal/atlas.js';
+import {deckV,deckF,footV,footF} from './junction/terminal/paving.js';
+import {filmV,filmF} from './junction/photograph/film.js';
+import {threadV,threadF} from './junction/terminal/comet.js';
+import {dyes} from './junction/palette.js';
+import {caveLight,caveLit,blackwater} from './caverns/light.js';
+import {jungleLight,lagoon} from './jungle/light.js';
+import {junctionLight,junctionSun} from './junction/light.js';
+import {lunarLight,lunarSun} from './moon-light.js';
+import {solarLight} from './sun-light.js';
+import {bursts} from './sun-cycle.js';
+import {surfaceV,surfaceF,capV} from './sun-surface.js';
+import {cloudV,cloudF} from './sun-clouds.js';
+import {jetV,jetF} from './sun-jets.js';
+import {sprayV,sprayF} from './sun-splash.js';
+import {strandV,strandF} from './sun-strands.js';
+import {stonework,castleLight,pathways} from './castle-light.js';
 import {mawLight} from './maw-light.js';
 import {rumbleLight} from './rumble-light.js';
 import {pianoLight} from './piano-light.js';
@@ -24,18 +47,32 @@ const transform=`
  }
 `;
 const vert=`
+ ${dyes}
  attribute vec4 ink;
+ uniform float biome;
+ uniform float now;
  #ifdef USE_INSTANCING
-   uniform float biome;
-   uniform float now;
    uniform vec4 soundings;
  #endif
  uniform mat4 shadowMatrix;
+ #ifdef ROCK
+   varying vec2 plot;
+ #endif
  varying vec4 hue;
  varying vec3 P,N,shadowUV;
  ${transform}
  void main(){
    vec4 point=objectPoint();
+   if(biome==26.&&ink.a==0.){
+     float t=now+modelMatrix[3].x+modelMatrix[3].z;
+     float k=smoothstep(.17,2.36,position.y);
+     point.x+=k*(.27+.23*sin(t*6.-position.y*3.45));
+     point.y+=k*.39*sin(t*9.1+position.x*4.7+position.z*2.);
+     point.z+=k*.18*sin(5.43*t+2.41*position.y);
+   }
+   #ifdef ROCK
+     plot=position.xz;
+   #endif
    #ifdef USE_INSTANCING
      // On the windward verge only the flexible stems move. Root positions
      // are shared with the real cut at the foot of the cliff.
@@ -57,6 +94,9 @@ const vert=`
    #endif
    N=normalize(mat3(modelMatrix)*N);
    hue=ink;
+   #ifdef TAILORED
+     hue.rgb=tailor(hue.rgb);
+   #endif
    shadowUV=(shadowMatrix*point).xyz;
    gl_Position=projectionMatrix*viewMatrix*point;
  }
@@ -69,7 +109,7 @@ export const shadows=`
    vec3 s=(distantMatrix*vec4(p,1.)).xyz;
    float k=max(abs(s.x-.5),abs(s.y-.5));
    if(k>.499||s.z<0.||s.z>1.)return 1.;
-   s.z-=(.00046+.00068*(1.-nl))*max(1.,pixel*1760.);
+   s.z-=(biome==28.?.00079+.00094*(1.-nl):.00046+.00068*(1.-nl))*max(1.,pixel*1760.);
    float m=texture(distantTex,s);
    return mix(m,1.,.18+smoothstep(.38,.494,k)*.82);
  }
@@ -77,7 +117,7 @@ export const shadows=`
    float square=max(abs(q.x-.5),abs(q.y-.5));
    float farLight=square>.366 && high<.975 ? shadeFar(p,nl) : 1.;
    if(square>=.499||q.z<0.||q.z>1.)return farLight;
-   q.z-=(.00018+.00084*(1.-nl))*max(1.,pixel*1940.);
+   q.z-=(biome==28.?.000436+.00132*(1.-nl):.00018+.00084*(1.-nl))*max(1.,pixel*1940.);
    vec2 r=vec2(.74,.33)*pixel;
    float s=texture(shadowTex,q+vec3(r,0.));
    s+=texture(shadowTex,q-vec3(r,0.));
@@ -90,17 +130,26 @@ const frag=`
  #define STORM_SCREEN
  ${atmosphere}
  ${sewerLight}
+ ${caveLight}
+ uniform vec4 hearths[${fireCount}];
+ #ifdef ROCK
+   uniform vec4 hems[${fireCount*perFire}];
+ #endif
  ${shadows}
+ #ifdef ROCK
+   varying vec2 plot;
+ #endif
  varying vec4 hue;
  varying vec3 P,N,shadowUV;
  void main(){
-   if(mirrorPass>.5 && P.y<(biome==15.?.624:sea-.1))discard;
+   if(mirrorPass>.5 && P.y<(biome==15.?.624:biome==29.?${junctionLevel}-.012:sea-.1))discard;
    vec3 E=normalize(cameraPosition-P),n=normalize(N);
    if(dot(n,E)<0.)n=-n;
    float raw=dot(n,lightDir),nl=max(0.,raw);
    float visibility=shadow(shadowUV,nl,P);
    vec3 base=hue.rgb;
    float fn=(hue.a*255.-128.)/127.;
+   ${stonework}
    float gloss=max(fn,0.);
    float glow=max(-fn,0.);
    float back=pow(1.-sat(dot(n,E)),4.);
@@ -109,6 +158,7 @@ const frag=`
      vec4 patchNoise=texture2D(grain,uv);
      float variation=patchNoise.x*.58+patchNoise.y*.31+patchNoise.z*.11;
      base*=.90+.21*variation;
+     ${pathways}
      if(biome==9.){
        float dune=sin(P.x*1.68+P.z*3.74+4.31*patchNoise.a);
        base*=1.+(.047+.046*(1.-n.y))*dune*(1.-smoothstep(14.,71.,length(cameraPosition-P)));
@@ -155,6 +205,13 @@ const frag=`
    ${pianoLight}
    ${rumbleLight}
    ${mawLight}
+   ${castleLight}
+   ${emberLight}
+   ${solarLight}
+   ${lunarLight}
+   ${junctionLight}
+   ${jungleLight}
+   ${caveLit}
    if(tunnel>0.){
      float band=.5+.5*sin(passTime*3.29+3.72*refl.x+2.*refl.y);
      vec3 glowColor=mix(cold,vec3(.989,.231,.787),band);
@@ -189,6 +246,8 @@ const waterFrag=`
  ${atmosphere}
  ${shadows}
  uniform sampler2D reflection;
+ ${caveLight}
+ uniform vec4 hearths[${fireCount}];
  uniform float useMirror;
  varying vec4 reflected;
  varying vec3 P,shade;
@@ -220,6 +279,10 @@ const waterFrag=`
      coals+=vec3(.203,.21,.09)*pow(1.-min(1.,seam),8.);
      gl_FragColor=vec4(fogged(coals,P),1.);return;
    }
+   ${emberWater}
+   ${blackwater}
+   if(biome==31.)offset*=.29;
+   if(biome==25.)offset*=.43;
    if(biome==7.)offset*=.032;
    if(biome==11.)offset*=.061;
    if(biome==12.)offset*=vec2(.584,.798);
@@ -230,6 +293,7 @@ const waterFrag=`
    }
    float lit=shadow(shade,.8,P);
    col*=.69+.31*lit+.13*rip;
+   ${lagoon}
    col=mix(col,surface,(.22+.55*fres)*(.80+.2*useMirror));
    if(biome==0.){
      // Clear water over pale sand. Current swirls break the reflected
@@ -370,10 +434,7 @@ export class Renderer {
    return out;
  }
  linkSet(refs){
-   const batch=this.compileWeather([...refs.values()]);
-   const inst=refs.get(this.surface);
-   batch.queue.push(...this.compileWeather([inst],inst).queue);
-   return batch;
+   return this.compileWeather([...refs.values()],[refs.get(this.surface)]);
  }
  linked({queue,status}){
    const gl=this.renderer.getContext();
@@ -392,7 +453,7 @@ export class Renderer {
    if(!step||this.frame<3)return;
    if(!step.wait){
      step.wait=this.linkSet(step.refs);
-     step.wait.queue.push(...this.compileWeather([this.tides],this.tides).queue);
+     step.wait.queue.push(...this.compileWeather([],[this.tides]).queue);
    }else if(this.linked(step.wait))this.sail();
  }
  // A very early trip through the picker need only wait for its destination.
@@ -432,6 +493,8 @@ export class Renderer {
  // Detach GPU disposal hooks while their original context is lost. The CPU
  // meshes, textures and train remain available to upload on restoration.
  releaseGPU(){
+   this.batches?.userData.picture?.release();
+   this.batches?.userData.printed?.dispose();
    this.sail();
    for(let m of this.voyageMaterials||[])m.dispose();
    this.voyageMaterials=null;
@@ -442,6 +505,14 @@ export class Renderer {
    if(this.galeFX)for(const m of Object.values(this.galeFX))materials.add(m);
    this.stormCore?.release(true);this.stormLink=null;
    if(this.ionFX)for(const m of Object.values(this.ionFX))materials.add(m);
+   if(this.sunFX)for(const m of Object.values(this.sunFX))materials.add(m);
+   this.sunLink=null;
+   if(this.moonFX)for(const m of Object.values(this.moonFX))materials.add(m);
+   this.moonLink=null;
+   if(this.junctionFX)for(const mat of Object.values(this.junctionFX))materials.add(mat);
+   this.junctionLink=null;
+   if(this.flowstone)materials.add(this.flowstone);
+   this.cavernLink=null;
    this.ionLink=null;
    if(this.worksFX)for(const m of Object.values(this.worksFX))materials.add(m);
    this.worksLink=null;
@@ -466,6 +537,75 @@ export class Renderer {
    for(const map of maps)map.dispose();
    for(const target of [this.shadows,this.farDepth,this.mirror])target.dispose();
  }
+ compileCaverns(){
+   if(this.cavernLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   // The caves use instanced terrain for the first time. Keep this
+   // variant local, so switching to the general voyage lighting doesn't
+   // synchronously link an extra terrain program halfway down the tracks.
+   if(!this.flowstone)this.flowstone=material(this.u,vert,frag,{defines:{ROCK:1,ON_LAND:'32.0'}});
+   const {down,blur,resolve}=this.glow;
+   this.cavernLink=this.compileWeather([down,blur,resolve],[this.flowstone]);
+ }
+ compileJunction(){
+   if(this.junctionLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   const {down,blur,resolve}=this.glow;
+   if(!this.junctionFX){
+     const add={transparent:true,depthWrite:false,forceSinglePass:true,blending:T.AdditiveBlending};
+     this.junctionFX={
+       print:material({shot:{value:null},develop:{value:1}},filmV,filmF,{side:T.FrontSide}),
+       traveler:material(this.u,vert,frag,{defines:{TAILORED:1,ON_LAND:'29.0'}}),
+       foot:material(this.u,footV,footF,{transparent:true,forceSinglePass:true,depthWrite:false}),
+       gate:material({...this.u,flow:{value:v()}},gateV,atmosphere+gateF),
+       depths:material(this.u,glassV,atmosphere+depthsF,{side:T.BackSide}),
+       pane:material(this.u,glassV,atmosphere+glassF,{transparent:true,depthWrite:false,side:T.FrontSide}),
+       atlas:material(this.u,atlasV,atmosphere+atlasF,{side:T.FrontSide}),
+       deck:material(this.u,deckV,atmosphere+shadows+deckF),
+       thread:material({span:{value:new T.Vector2()}},threadV,threadF,add)
+     };
+   }
+   // The bridge uses a fixed pane, but train windows use instances.
+   // Prelink both paths and the instanced aquarium and foot shadows.
+   const {print,gate,atlas,deck,thread,pane,traveler,foot,depths}=this.junctionFX;
+   this.junctionLink=this.compileWeather([down,blur,resolve,print,gate,atlas,deck,thread,pane],
+     [traveler,foot,depths,pane]);
+ }
+ compileMoon(){
+   if(this.moonLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   if(!this.moonFX){
+     const clear={transparent:true,forceSinglePass:true,depthWrite:false};
+     this.moonFX={
+       glass:material(this.u,greenhouseV,greenhouseF,{...clear,side:T.FrontSide}),
+       exhaust:material(this.u,exhaustV,exhaustF,{...clear,blending:T.AdditiveBlending})
+     };
+   }
+   const {down,blur,resolve}=this.glow;
+   this.moonLink=this.compileWeather([down,blur,resolve,...Object.values(this.moonFX)]);
+ }
+ compileSun(){
+   if(this.sunLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   if(!this.sunFX){
+     const vectors=n=>({value:Array.from({length:n},()=>new T.Vector4())});
+     const u={...this.u,flowMap:{value:null},boil:{value:new T.Vector4()},swell:{value:new T.Vector4()},
+       spots:vectors(bursts.length),shock:vectors(bursts.length),ripple:{value:new T.Vector4()}};
+     const plasma={transparent:true,forceSinglePass:true,depthWrite:false,blending:T.AdditiveBlending};
+     this.sunFX={surface:material(u,surfaceV,surfaceF,{transparent:true,forceSinglePass:true}),
+       cap:material(u,capV,surfaceF,{defines:{CAP:1},transparent:true,forceSinglePass:true}),
+       cloud:material(u,cloudV,cloudF,plasma),
+       jet:material(u,jetV,jetF,plasma),
+       spray:material(u,sprayV,sprayF,plasma),
+       strand:material(u,strandV,strandF,plasma)};
+   }
+   const {down,blur,heat}=this.glow;
+   this.sunLink=this.compileWeather([down,blur,heat,...Object.values(this.sunFX)]);
+ }
+ compileFold(){
+   if(!this.glow)this.glow=new Radiance(this);
+   this.compileWeather([this.glow.lens]);
+ }
  compileCity(){
    if(this.cityLink)return;
    if(!this.glow)this.glow=new Radiance(this);
@@ -483,7 +623,8 @@ export class Renderer {
    if(this.ionLink)return;
    if(!this.glow)this.glow=new Radiance(this);
    const {down,blur,resolve}=this.glow;
-   this.ionLink=this.compileWeather([down,blur,resolve,...Object.values(this.ionFX)],this.ionFX.spire);
+   const {spire,...fixed}=this.ionFX;
+   this.ionLink=this.compileWeather([down,blur,resolve,...Object.values(fixed)],[spire]);
  }
  compileWorks(){
    if(this.worksLink)return;
@@ -498,7 +639,9 @@ export class Renderer {
    this.wickLink=this.compileWeather([down,blur,resolve,...Object.values(this.wickFX)]);
  }
  compileStation(){
-   if(!this.stationLink)this.stationLink=this.compileWeather(Object.values(this.stationFX),this.stationFX.visitors);
+   if(this.stationLink)return;
+   const {visitors,...fixed}=this.stationFX;
+   this.stationLink=this.compileWeather(Object.values(fixed),[visitors]);
  }
  compileOcean(){
    if(!this.seaLink)this.seaLink=this.compileWeather(Object.values(this.seaFX));
@@ -506,11 +649,12 @@ export class Renderer {
  compileWinter(){
    if(!this.snowLink)this.snowLink=this.compileWeather([this.flakes,this.keeper]);
  }
- compileWeather(shaders,instanced=null){
+ compileWeather(shaders,instanced=[]){
    const sample=new T.Group(),g=new T.PlaneGeometry(1,1);
-   // The passenger shader has a separate instanced variant with its own
-   // joint transforms. Link that exact program before the platforms appear.
-   for(const mat of shaders)sample.add(mat===instanced?new T.InstancedMesh(g,mat,1):new T.Mesh(g,mat));
+   // A material can need both programs. Link the variants used by
+   // the actual scene before the first train or passenger appears.
+   for(const mat of shaders)sample.add(new T.Mesh(g,mat));
+   for(const mat of instanced)sample.add(new T.InstancedMesh(g,mat,1));
    // Submit the weather programs while the previous world is still running.
    // They will have time to link before their first uniforms are requested.
    const r=this.renderer,gl=r.getContext(),ext=gl.getExtension('KHR_parallel_shader_compile');
@@ -532,7 +676,7 @@ export class Renderer {
    }
    if(route.station&&this.lettering!==2)return false;
    if(route.sewer&&this.canalType!==1)return false;
-   const link=route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
+   const link=route.caverns?this.cavernLink:route.junction?this.junctionLink:route.moon?this.moonLink:route.sun?this.sunLink:route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
    if(!link)return true;
    if(route.sewer&&!route.printed){
      this.renderer.initTexture(this.wickFX.enamel.uniforms.enamelArt.value);
@@ -554,7 +698,7 @@ export class Renderer {
      queue.pop();
      // Collect input locations before the first large shadow map is submitted.
      // The driver would otherwise wait on that entire draw to read the log.
-     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall){
+     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall||route.caverns){
        shader.getUniforms();
        shader.getAttributes();
        return queue.length===0;
@@ -579,10 +723,11 @@ export class Renderer {
    this.mirrorFresh=false;
  }
  select(camera,limit,baking=false){
-   const frustum=this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   let frustum=this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    const p=this.camera.position;
    if(this.batches?.visible){
-     const pass=baking?'bake':camera===this.camera?'eye':camera===this.sunCam?'shadow':'mirror';
+     const pass=baking?'bake':camera===this.sunCam?'shadow':camera===this.mirrorCam?'mirror':'eye';
+     if(pass==='shadow'&&this.batches.userData.casters)frustum=this.batches.userData.casters(frustum);
      for(let node of this.batches.children)if(node.select&&!(node.userData.mobile&&baking))node.select(frustum,p,limit,pass);
    }
  }
@@ -629,7 +774,7 @@ export class Renderer {
    const light=new T.OrthographicCamera(-362,362,292,-292,.2,1140);
    light.layers.enable(1);
    const target=route.at(215);
-   light.position.copy(target).addScaledVector((route.station?v(-.8,.76,-.482):route.atlantic?v(-.794,.643,.342):v(.65,.84,.33)).normalize(),539);
+   light.position.copy(target).addScaledVector((route.junction?junctionSun(route.index):route.moon?lunarSun(route.index):route.station?v(-.8,.76,-.482):route.atlantic?v(-.794,.643,.342):route.castle?v(.36,.86,.72):v(.65,.84,.33)).normalize(),539);
    light.lookAt(target);light.updateMatrixWorld();
    project(this.u.distantMatrix.value,light);
    const bakeScene=new T.Scene();
@@ -648,7 +793,15 @@ export class Renderer {
    let {camera,sunCam,u,renderer,scene,water,mirrorCam}=this;
    renderer.info.reset();
    if(this.baked!==route.index && this.batches?.visible)this.bake(route,this.batches.parent);
-   const center=route.at(state.s+19);
+   // The rockets, gantries and excavators sit either side of the line.
+   // Keep their moving shadows in the near map until we pass them.
+   const width=route.moon?95:58;
+   if(sunCam.right!==width){
+     sunCam.right=width;sunCam.left=-width;
+     sunCam.top=route.moon?73:54;sunCam.bottom=-sunCam.top;
+     sunCam.updateProjectionMatrix();
+   }
+   const center=route.at(state.s+(route.moon?49:19));
    sunCam.position.copy(center).addScaledVector(u.lightDir.value,122);
    sunCam.lookAt(center);sunCam.updateMatrixWorld();
    // Snap the light's grid to texels to keep small details stable in motion.
@@ -662,42 +815,54 @@ export class Renderer {
    renderer.setRenderTarget(this.shadows);
    // Layer 1 keeps solid roofs and Oona's small facial features from
    // casting shadows on the moving characters.
-   const under=route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
+   const under=route.caverns||route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
    if(under)sunCam.layers.disable(1);else sunCam.layers.enable(1);
-   this.select(sunCam,under?86:141);renderer.render(scene,sunCam);
+   this.select(sunCam,under?86:route.moon?201:141);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;this.misc.visible=true;
    const platform=this.batches?.userData.platform;
    water.material=route.dunes?this.ionFX.water:route.sewer?this.wickFX.water:this.openWater;
-   const y=platform?.62:u.sea.value;
+   const y=route.junction?junctionLevel:platform?.62:u.sea.value;
    water.position.set(camera.position.x,y,camera.position.z);
-   const reflect=(this.hasSea!==false && u.biome.value!==5 && state.high<.91 && this.scale>.67)
-    || (platform&&!this.preview&&state.age>-2.82&&state.age<23.75&&this.scale>.757);
+   const flooded=route.embers&&state.s> -80&&state.s<319;
+   const reflect=((this.hasSea!==false||flooded&&state.s>44) && u.biome.value!==5 && state.high<.91 && this.scale>.67)
+    || (platform&&!this.preview&&this.scale>.757&&(route.junction?state.age>1.78&&state.age<20.17:state.age>-2.82&&state.age<23.75));
    u.useMirror.value=reflect?1:0;
-   if(reflect&&(!this.mirrorFresh||this.frame%(this.preview?3:(route.sewer||route.dunes)&&this.scale>.87?1:2)===0)){
+   if(reflect&&(!this.mirrorFresh||this.frame%(this.preview?3:(route.sewer||route.dunes||route.junction)&&this.scale>.87?1:2)===0)){
      let forward=camera.getWorldDirection(v());
      forward.y*=-1;
      mirrorCam.copy(camera);
+     if(route.castle||route.junction)mirrorCam.layers.disable(1);
      mirrorCam.position.y=2*y-camera.position.y;
      mirrorCam.up.setFromMatrixColumn(camera.matrixWorld,1);mirrorCam.up.y*=-1;
      mirrorCam.lookAt(forward.add(mirrorCam.position));mirrorCam.updateMatrixWorld();
      project(u.reflectionMatrix.value,mirrorCam);
      u.mirrorPass.value=1;water.visible=false;if(platform)platform.visible=false;
+     const gap=platform?.userData.gap;
+     if(gap)for(const part of gap)part.visible=false;
      renderer.setRenderTarget(this.mirror);
      this.select(mirrorCam,platform?127:this.tile?195:270);renderer.render(scene,mirrorCam);
+     if(gap)for(const part of gap)part.visible=true;
      u.mirrorPass.value=0;if(platform)platform.visible=true;
      this.mirrorFresh=true;
    }else if(!reflect)this.mirrorFresh=false;
-   water.visible=this.hasSea!==false && state.high<.98;
+   water.visible=(this.hasSea!==false||flooded)&&state.high<.98;
+   if(route.junction)this.batches?.userData.picture?.expose(this,state);
    if(route.squall&&state.high<.999)this.stormCore.paint(this);
-   const glow=(route.maw||route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
-   if(glow){
+   const glow=(route.caverns||route.junction||route.moon||route.sun||route.maw||route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
+   if(this.folding&&!state.fold)this.glow.release();
+   this.folding=state.fold>0;
+   const page=route.laundry&&!this.folding&&this.batches?.userData.printed;
+   const printed=page&&page.start(this,state);
+   if(glow||this.folding){
      if(!this.glow)this.glow=new Radiance(this);
-     this.glow.start(this);
+     this.glow.start(this,this.folding);
    }else{
-     renderer.setRenderTarget(null);
+     if(!printed)renderer.setRenderTarget(null);
    }
-   this.select(camera,route.squall?(this.tile?270:365):route.works?(this.tile?218:310):route.sewer?((camera.position.z>24||camera.position.z< -273)?489:278):route.blizzard?212:route.station?(this.tile?423:534):this.tile?336:415);renderer.render(scene,camera);
-   if(glow)this.glow.finish(this,state);
+   this.select(camera,route.caverns?(this.tile?148:194):route.junction?(this.tile?485:723):route.squall?(this.tile?270:365):route.works?(this.tile?218:310):route.sewer?((camera.position.z>24||camera.position.z< -273)?489:278):route.blizzard?212:route.station?(this.tile?423:534):this.tile?336:415);renderer.render(scene,camera);
+   if(printed)page.finish(this);
+   if(this.folding)this.glow.distort(this,route,state);
+   else if(glow)this.glow.finish(this,state,route);
    this.frame++;
  }
 }

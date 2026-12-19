@@ -1,6 +1,18 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns} from './line.js';
+import {atJunction} from './junction/hello.js';
+import {junctionReply} from './junction/replies.js';
+import {laundryScore,laundryReply} from './laundry/score.js';
+import {cavernScore,cavernReply} from './caverns/score.js';
+import {jungleScore,jungleReply} from './jungle/score.js';
+import {junctionScore} from './junction/score.js';
+import {lunarReply,lunarScore} from './moon-score.js';
+import {onApproach} from './moon-plan.js';
+import {solarReply,solarScore} from './sun-score.js';
+import {activity} from './sun-cycle.js';
+import {embersScore,answeringBell} from './embers-score.js';
+import {castleScore,fanfare} from './castle-score.js';
 import {mawScore} from './maw-score.js';
 import {riftScore,riftReply} from './rift-score.js';
 import {duet,harmony,encore,flourish} from './piano-score.js';
@@ -15,7 +27,7 @@ import {boreAt} from './headlands.js';
 import {reefs,waveAge} from './swell.js';
 import {gust,depth,shelf,blade,lee} from './drifts.js';
 import {enclosed} from './district.js';
-import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole} from './starline.js';
+import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold} from './starline.js';
 
 // Original score in D. Each crossing is fifteen 4/4 measures at 100 bpm.
 // Voicings move within two octaves as the rhythm thins out for the ascent.
@@ -54,7 +66,15 @@ const chart=[
  [7,4,2,5,3,0,4,2,3,6],
  harmony,
  [2,2,3,6,4,2,3,5,4,6],
- [2,5,2,4,5,2,5,3,0,6]
+ [2,5,2,4,5,2,5,3,0,6],
+ [0,7,2,3,0,2,4,6,3,6],
+ [2,2,4,4,5,2,2,4,7,6],
+ [7,7,2,5,0,2,4,7,5,6],
+ [0,5,3,1,4,2,7,3,0,6],
+ [3,0,4,6,2,5,3,4,7,6],
+ [0,3,4,6,2,5,3,7,4,6],
+ [7,4,2,3,4,7,2,6,3,7],
+ [4,2,7,5,4,2,4,3,7,6]
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -79,7 +99,8 @@ const crossingArps=[
  [1,3,1,3,2,4,2,5],
  [5,4,3,2,1,2,4,3],
  [1,2,4,1,3,5,3,2],
- [1,5,2,4,3,2,4,5]
+ [1,5,2,4,3,2,4,5],
+ [5,4,2,1,1,2,4,5]
 ];
 function gainNode(c,target,value=1){
  const g=c.createGain();g.gain.value=value;g.connect(target);return g;
@@ -292,6 +313,8 @@ export class Soundtrack {
    this.turbine.frequency.value=244;this.turbine.connect(this.whirr);this.turbine.start();
  }
  note(n,start,gain,length,type='harp',side=0,detune=0){
+   // A specialised instrument can supply its own articulation and filters.
+   if(typeof type==='function')return type(this,n,start,gain,length,side,detune);
    const c=this.ctx,osc=c.createOscillator(),amp=gainNode(c,pan(c,this.music,side),0);
    let hz=midi(n),soft=type==='pad'||type==='pipe';
    osc.setPeriodicWave(this.waves[type]);
@@ -469,6 +492,19 @@ export class Soundtrack {
      const n=notes[[1,3,4,5,4,3][j%6]];
      this.note(n+12,t+.074,.067,1.986,'harp',.764*sin(j*.632));
      if(j%6===2)this.glide(t,1.616,[midi(n-5),midi(n),midi(n+2)],.036,-.417,.51);
+   }else if(kind===fold){
+     // The two voices lose their interval, hold a nearly stationary
+     // unison in the grey, then diverge into the opposite stereo channels.
+     if(j===1){
+       this.glide(t,5.13,[392,349,247,166,147,147,147,131,98,73,49],.089,-.81,.84,'mist');
+       this.glide(t,5.13,[49,65,98,130,146,146,146,165,220,330,440],.071,.81,-.84,'ooh');
+     }
+     if(j===4||j===13){
+       const side=j===4?1:-1;
+       this.hiss(t,.154,960,.968,side*.45,'lowpass');
+       this.glide(t,.89,[110,73,44,38],.133,0,0,'mist');
+       for(let k=0;k<4;k++)this.note([86,81,76,74][side>0?k:3-k],t+.092*k,.068,2.25,'box',side*(.72-k*.48));
+     }
    }else if(kind===wormhole){
      // An accelerating pair of glissandi meets at the blue lip. The
      // voices part again as a rising harp figure spills into daylight.
@@ -1397,6 +1433,38 @@ export class Soundtrack {
    }
    const orbit=i>=90&&i<108;
    const chord=air?airChart[bar-10]:chart[id][bar],notes=chords[chord];
+   if(id===laundry&&!air||i>=112&&inLaundry(leg+1)){
+     laundryScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===caverns&&!air||i>=112&&inCaverns(leg+1)){
+     cavernScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===jungle&&!air||i>=112&&inJungle(leg+1)){
+     jungleScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===junction&&!air||i>=112&&inJunction(leg+1)){
+     junctionScore(this,air?i-120:i,when,notes,air?leg+1:leg);
+     return;
+   }
+   if(id===moon&&!air||i>=112&&inMoon(leg+1)){
+     lunarScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===sun&&!air||i>=112&&inSun(leg+1)){
+     solarScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===embers&&!air||i>=112&&inEmbers(leg+1)){
+     embersScore(this,air?i-120:i,when,notes,this.ashes);
+     return;
+   }
+   if(id===castle&&!air){
+     castleScore(this,i,when,notes,this.siege);
+     return;
+   }
    if(id===maw&&!air){
      mawScore(this,i,when,notes);
      return;
@@ -1458,7 +1526,7 @@ export class Soundtrack {
    if((!air&&j!==3&&j!==7)||air){
      let n=notes[arp[j]]+(air?12:0);
      let loud=(.092+.021*(j%4===0))*(air?1.09:1);
-     if(orbit)loud*=.626;
+     if(orbit)loud*=passage===fold?.61-.53*sin((i-90)*TAU/36):.626;
      const plucked=passage===flotilla||passage===umbra||passage===express;
      if(id===12&&!air){
        this.note(n+12,when+.006,loud*.696,.988,'wire',pan,4);
@@ -1530,10 +1598,35 @@ export class Soundtrack {
    const c=this.ctx;
    if(this.enabled&&this.active&&c?.state==='running')pianoNote(this,pitch,c.currentTime+.009,.98,1.18);
  }
- greeting(cat){
+ greeting(cat,voice,side,hail){
    const c=this.ctx;
    if(!this.enabled||!this.active||!c||c.state!=='running')return;
    const t=c.currentTime+.012;
+   const local=mod(this.elapsed+4,36)-4;
+   if(!cat&&inLaundry(floor((this.elapsed+4)/36))&&local<24.38){
+     laundryReply(this,t);return;
+   }
+   if(!cat&&inCaverns(floor((this.elapsed+4)/36))&&local<24.54){
+     cavernReply(this,t,local);return;
+   }
+   if(!cat&&inJungle(floor((this.elapsed+4)/36))&&local<24.54){
+     jungleReply(this,t);return;
+   }
+   if(!cat&&inJunction(floor((this.elapsed+4)/36))&&atJunction(local)){
+     junctionReply(this,t,local,voice,side,hail);return;
+   }
+   if(!cat&&inMoon(floor((this.elapsed+4)/36))&&onApproach(local)){
+     lunarReply(this,t,local);return;
+   }
+   if(!cat&&inSun(floor((this.elapsed+2.5)/36))&&mod(this.elapsed+2.5,36)<27){
+     solarReply(this,t);return;
+   }
+   if(!cat&&inEmbers(floor((this.elapsed+2.5)/36))&&mod(this.elapsed+2.5,36)<27){
+     answeringBell(this,t);return;
+   }
+   if(!cat&&inCastle(floor((this.elapsed+2.5)/36))&&mod(this.elapsed+2.5,36)<27.4){
+     fanfare(this,t);return;
+   }
    if(!cat&&inMaw(floor(this.elapsed/36))&&mod(this.elapsed,36)>6&&mod(this.elapsed,36)<17.86){
      this.whistle(t,false);
      this.growl(t+.167,.744,74,.116,-.18,-.53);
@@ -1609,6 +1702,8 @@ export class Soundtrack {
  }
  update(state){
    this.elapsed=state.t;
+   this.siege=state.siege;
+   this.ashes=state.ashes;
    const c=this.ctx;
    if(!c||!this.enabled||!this.active||c.state!=='running')return;
    let t=c.currentTime;
@@ -1660,33 +1755,44 @@ export class Soundtrack {
    this.stormSound(state,t);
    const forge=inWorks(state.world)?windowed(-1.263,.427,20.168,21.513,age):0;
    const drains=inSewer(state.world)?windowed(-1.63,-.17,22.78,24.045,age):0;
+   const terminal=inJunction(state.world)?windowed(1.87,5.476,17.961,21.36,age):0;
    const hall=inMeridian(state.world)?windowed(-1.379,-.35,22.479,23.761,age):0;
    const vale=inVale(state.world);
    const geode=vale?windowed(5.27,6.045,8.698,10.06,age):0;
    this.waterfallSound(state,t,geode);
    const dive=state.submerged?windowed(-3.09,-2.54,26.74,27.31,age):0;
    const gorge=inMaw(state.world)?windowed(-1.81,.43,21.54,24.21,age):0;
-   automate(this.hallSend.gain,hall*.539+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41,t,.137);
+   const vacuum=inMoon(state.world)?windowed(-3.42,-1.66,23.45,25.72,age):0;
+   const corona=inSun(state.world)?windowed(-3.11,-1.3,22.74,25.28,age):0;
+   const heat=corona*activity(age);
+   const cavern=inCaverns(state.world)?windowed(-2.81,-1.36,23.94,25.98,age):0;
+   const ashes=inEmbers(state.world)?windowed(-2.88,-1,22.56,24.87,age):0;
+   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
+   if(cavern)steel*=1-.406*cavern;
    if(vale)steel*=.444+.442*state.v/18;
    if(dive)steel*=.52+.26*state.v/18;
    if(inPiano(state.world))steel*=1-.79*windowed(-1.3,.2,23.2,25.12,age);
+   if(inCastle(state.world))steel*=.37+.38*state.v/18;
+   if(vacuum)steel*=1-.43*vacuum;
+   if(ashes)steel*=1-.71*ashes;
    if(inRumble(state.world))steel*=.39+.33*state.v/18;
    if(gorge)steel*=mix(1,.169+.407*state.v/18,gorge);
+   if(terminal)steel*=mix(1,.354+.418*state.v/18,terminal);
    if(hall)steel*=.514+.39*state.v/18;
    if(squall)steel*=.512+.386*state.v/18;
    if(inDunes(state.world))steel*=.348+.459*state.v/18;
    if(forge)steel*=.523+.373*state.v/18;
    if(drains)steel*=.364+.51*state.v/18;
    automate(this.rolling.gain,.167*steel,t);
-   automate(this.wind.gain,(.063+fire*.111)*(1-space*.849),t);
-   automate(this.windTone.frequency,mix(568+1760*boost,178+23*sin(age),dive),t,.19);
+   automate(this.wind.gain,(.063+fire*.111+corona*.093+heat*.144)*(1-space*.849)*(1-vacuum)*(1-.27*terminal),t);
+   automate(this.windTone.frequency,mix(568+1760*boost+heat*1247,178+23*sin(age),dive),t,.19);
    automate(this.jet.gain,fire*(.287+.093*boost)*(1-space*.909),t);
    automate(this.jetTone.frequency,132+fire*214+boost*108,t);
    automate(this.motor.frequency,51+boost*37+sin(state.t*5.03)*1.27,t);
-   automate(this.hum.gain,.039+fire*.034-space*.054,t);
-   automate(this.whirr.gain,.012*seal*(1-.539*space),t);
-   automate(this.turbine.frequency,174+seal*139+boost*322,t,.22);
+   automate(this.hum.gain,.039+fire*.034-space*.054+heat*.057,t);
+   automate(this.whirr.gain,(.012+.011*vacuum)*seal*(1-.539*space),t);
+   automate(this.turbine.frequency,mix(174+seal*139+boost*322,293.665,vacuum),t,.22);
  }
 }

@@ -1,7 +1,7 @@
 export {
   LinearSRGBColorSpace, WebGLRenderer, ShaderMaterial, RawShaderMaterial, MeshBasicMaterial, Scene, Fog, Texture,
   Vector2, Vector3, Vector4, Object3D, Quaternion, Matrix4, Matrix3, Euler, Group, Color, Box3, Sphere,
-  BufferGeometry, InstancedBufferGeometry, BufferAttribute, Float32BufferAttribute, Uint8BufferAttribute, InstancedBufferAttribute,
+  BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Float32BufferAttribute, Uint8BufferAttribute, InstancedBufferAttribute,
   PerspectiveCamera, OrthographicCamera, Camera, Mesh, Points, InstancedMesh, PlaneGeometry, SphereGeometry,
   DataTexture, CanvasTexture, DepthTexture, WebGLRenderTarget, LinearFilter, NearestFilter,
   LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, FloatType, UnsignedByteType, UnsignedIntType, RGBAFormat,

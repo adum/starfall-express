@@ -12,10 +12,17 @@ import {alienSkies,secondLight} from './exoplanets.js';
 import {encounter,palettes,tourLength} from './starline.js';
 import atlas from './cumulus.webp';
 import {seaLight} from './cape-light.js';
+import {emberFog,fireCount,perFire} from './embers-light.js';
+import {castleFog} from './castle-light.js';
 import {mawFog} from './maw-light.js';
 import {rumbleFog} from './rumble-light.js';
 import {pianoFog} from './piano-light.js';
 import {reefWater,reefFog} from './reef-light.js';
+import {caveFog,lamps} from './caverns/light.js';
+import {jungleFog} from './jungle/light.js';
+import {stratusShader} from './stratus.js';
+import {junctionFog,junctionSun} from './junction/light.js';
+import {lunarFog,lunarSun,moonFromSpace} from './moon-light.js';
 
 export const worlds=[
  {name:'Bellamar',id:'coast',water:-13.5,
@@ -124,7 +131,39 @@ export const worlds=[
  {name:'Blackjaw Pass',id:'maw',water:-167,
   zenith:0x030519,sky:0x121738,horizon:0x657aab,haze:0x2c426f,cloudLow:0x0c1535,cloudHigh:0x3a547d,
   ambient:0x63729d,direct:0x8dc5f4,sun:0xb4f7ff,sunYaw:-.68,sunY:.29,night:1,
-  planetA:0x57c0e8,planetB:0x5e5ab9,orb:[-.415,.263,.151,-.26],rings:0,deep:0x0b1937,shallows:0x306483,foam:0xcdefff}
+  planetA:0x57c0e8,planetB:0x5e5ab9,orb:[-.415,.263,.151,-.26],rings:0,deep:0x0b1937,shallows:0x306483,foam:0xcdefff},
+ {name:'Kingsmere Castle',id:'castle',water:-11.32,
+  zenith:0x245cc1,sky:0x6fbbf8,horizon:0xffedbf,haze:0xaccede,cloudLow:0x97aed0,cloudHigh:0xfff9e9,
+  ambient:0x9da6bc,direct:0xffe3a7,sun:0xffe08a,sunYaw:-.199,sunY:.464,night:0,
+  planetA:0x465833,planetB:0xd0b95d,orb:[-.41,.286,.18,-.3],rings:0,deep:0x0c647d,shallows:0x40c9bf,foam:0xb6fff1},
+ {name:'The Last Fires',id:'embers',water:-1.89,
+  zenith:0x020409,sky:0x101824,horizon:0x596270,haze:0x303b4b,cloudLow:0x0a0e16,cloudHigh:0x455468,
+  ambient:0x222839,direct:0x333f51,sun:0xe16e46,sunYaw:-.37,sunY:.04,night:1,
+  planetA:0x653f38,planetB:0x393853,orb:[-.48,.23,.18,.17],rings:0,deep:0x0a0d14,shallows:0x484958,foam:0xad7866},
+ {name:'The Sun',id:'sun',water:-98,
+  zenith:0x090517,sky:0xe0440c,horizon:0xffd34a,haze:0xf3651b,cloudLow:0xab1705,cloudHigh:0xffde73,
+  ambient:0x97605c,direct:0xffd382,sun:0xfffbc2,sunYaw:-.64,sunY:.06,night:0,
+  planetA:0xbe1f05,planetB:0xffd25c,orb:[0,0,.01,0],rings:0,deep:0xff4805,shallows:0xff9b14,foam:0xffefae},
+ {name:'Moonbase Selene',id:'moon',water:-118,
+  zenith:0x020416,sky:0x101a39,horizon:0x253052,haze:0x66708e,cloudLow:0x393c51,cloudHigh:0x8b93a2,
+  ambient:0x506592,direct:0xfff2d8,sun:0xfffaff,sunYaw:2.07,sunY:.57,night:.81,
+  planetA:0x164d9a,planetB:0x45cff4,orb:[.182,.229,.171,-.24],rings:0,deep:0x434757,shallows:0xa1a7b1,foam:0xffffff},
+ {name:'Elsewhere Junction',id:'junction',water:-175,
+  zenith:0x080727,sky:0x2b2c72,horizon:0x82cfff,haze:0x434984,cloudLow:0x50356f,cloudHigh:0xb1dcff,
+  ambient:0x798dd3,direct:0xffe4cd,sun:0xffdec1,sunYaw:-.826,sunY:.61,night:.915,
+  planetA:0xb04d72,planetB:0xffd6a6,orb:[.659,.256,.155,-.313],rings:.997,deep:0x092775,shallows:0x0ccdcc,foam:0xe8fbff},
+ {name:'The Star Laundry',id:'laundry',water:-100,
+  zenith:0x132944,sky:0x3b5971,horizon:0xe4b688,haze:0x84909c,cloudLow:0x526884,cloudHigh:0xffe2b9,
+  ambient:0xbab4b7,direct:0xffdeb2,sun:0xffedca,sunYaw:.27,sunY:.32,night:.74,
+  planetA:0xf7be62,planetB:0x244a65,orb:[.27,.32,.12,.14],rings:0,deep:0x162c46,shallows:0x42617a,foam:0xffefcd},
+ {name:'The Sleeping Court',id:'jungle',water:-2.3,
+  zenith:0x2c8daa,sky:0x97d6cd,horizon:0xfff2bc,haze:0x9dbdaf,cloudLow:0xc1d2b4,cloudHigh:0xfff8dc,
+  ambient:0x86a1a2,direct:0xffdf9a,sun:0xfff1bf,sunYaw:.51,sunY:.53,night:0,
+  planetA:0x0c5551,planetB:0xa5be71,orb:[-.4,.24,.1,.14],rings:0,deep:0x103f3b,shallows:0x619880,foam:0xe1e8ae},
+ {name:'Glimmergill Caverns',id:'caverns',water:-1.85,
+  zenith:0x050515,sky:0x10243e,horizon:0x1d4255,haze:0x112837,cloudLow:0x173644,cloudHigh:0x4996a7,
+  ambient:0x56698c,direct:0xffd5a3,sun:0x92ecff,sunYaw:-.46,sunY:.43,night:1,
+  planetA:0x07716f,planetB:0xe58261,orb:[0,0,.01,0],rings:0,deep:0x030c17,shallows:0x123843,foam:0x86fff2}
 ];
 const space={
  zenith:0x060824,sky:0x141042,horizon:0x3c2b70,haze:0x463c7c,ambient:0x767dce,direct:0xffc6ac,
@@ -180,7 +219,20 @@ const lateSkies=[
   ambient:0x8676b2,direct:0xffc682,sun:0xffdc80,sunYaw:-.25,sunY:.2,night:.71,
   planetA:0x1166cd,planetB:0x48ffdc,orb:[-.41,.296,.19,-.35]},
  {zenith:0x080422,sky:0x221442,horizon:0x9e7591,haze:0x483264,cloudLow:0x170e2c,cloudHigh:0x6d467f,
-  ambient:0x736398,direct:0xc1acff,sun:0xffdec1,planetA:0xff7655,planetB:0x7141b8}
+  ambient:0x736398,direct:0xc1acff,sun:0xffdec1,planetA:0xff7655,planetB:0x7141b8},
+ {zenith:0x393b90,sky:0xb789b8,horizon:0xffba76,haze:0xf19972,cloudLow:0x99699a,cloudHigh:0xffd398,
+  ambient:0x9191b4,direct:0xffb367,sun:0xffe6a8,sunYaw:-.66,sunY:.21,night:.354,deep:0x194b6b,shallows:0xd99a71},
+ {zenith:0x07040e,sky:0x171628,horizon:0x746371,haze:0x423949,cloudLow:0x100c18,cloudHigh:0x605568,
+  ambient:0x272337,direct:0x43374c,planetA:0x854335,planetB:0x52414b},
+ {sky:0xfb7718,ambient:0xa34357,horizon:0xffee8c,direct:0xffddaa,sunYaw:.58},
+ {ambient:0x4c598f,direct:0xffd2b1,sunYaw:-1.98,sunY:.38,orb:[-.179,.235,.17,-.32],night:.93},
+ {ambient:0x9a85c4,direct:0xffebd6,night:.978,planetA:0x3035af,planetB:0x88fbff,orb:[-.648,.312,.157,.278],
+  haze:0x6e4881,deep:0x512199,shallows:0xff8a75,foam:0xffe6c4},
+ {sky:0x574967,horizon:0xf2bc8a,haze:0x997f90,ambient:0xc2a2b1,direct:0xffe5c0},
+ {sky:0xf1b77e,horizon:0xffdfa0,zenith:0x5a88a0,haze:0xc0ae90,cloudHigh:0xffe8b3,
+  ambient:0x9c999f,direct:0xffc06b,sun:0xffd289,sunY:.26,deep:0x103e3d,shallows:0x84986c},
+ {haze:0x271b42,cloudLow:0x382148,cloudHigh:0x7b83bf,ambient:0x746184,direct:0xffb797,
+  planetA:0x2b3474,planetB:0xed7871,deep:0x0f0a21,shallows:0x24455c}
 ].map((over,i)=>({...worlds[i],...over}));
 export function planetFor(i){
  return (Math.floor(i/circuit)%2===0?worlds:lateSkies)[biomeAt(i)];
@@ -198,7 +250,8 @@ const orbits=[
  [0x3c409a,0xa77df8,.306,0,.789,1,      .043,.829,.584,-.505, -.781,.162,-.292],
  [0x232768,0x8e6cfd,.081,.938,1.202,0,     .029,.882,.516,-.687, -.431,.34,-.734],
  [0x302a92,0xff78a7,.92,.11,1.339,1,      -.238,-1.372,.651,-.894,.275,.067,-.242],
- [0x67299a,0xff917a,-.28,.98,.951,0,      -.412,-1.328,.846,-1.114,.611,.267,-.34]
+ [0x67299a,0xff917a,-.28,.98,.951,0,      -.412,-1.328,.846,-1.114,.611,.267,-.34],
+ [0x2c3c90,0xff9667,-.438,.98,1.12,0,    -.12,-.969,.673,-.923, .34,.17,-.503]
 ];
 export const value=x=>({value:x});
 const colorKeys=['zenith','sky','horizon','haze','ambient','direct','cloudLow','cloudHigh','sun','planetA','planetB','deep','shallows','foam'];
@@ -211,6 +264,13 @@ export async function makeUniforms(){
    grain:value(noiseTile()),vapor:value(tex),now:value(0),night:value(0),space:value(0),high:value(0),mist:value(0),stratus:value(0),altitude:value(0),phase:value(0),winter:value(new T.Vector4()),vault:value(new T.Vector4()),
    squall:value(new T.Vector4()),thunder:value(new T.Vector4()),funnel:value(new T.Vector4()),gale:value(new T.Vector4()),stormMap:value(null),
    flux:value(new T.Vector4()),ping:value(new T.Vector4()),echoCenter:value(v()),remitter:value(v()),
+   solar:value(new T.Vector4()),flare:value(new T.Vector3()),boilLight:value(new T.Vector4(0,0,0,0)),
+   junction:value(new T.Vector4()),
+   earthMap:value(null),lunar:value(new T.Vector2()),engineLight:value(new T.Vector4()),
+   vigil:value(new T.Vector4()),lamps:value(Array.from({length:lamps},()=>new T.Vector4())),
+   lampTint:value(Array.from({length:lamps},()=>v())),
+   ashes:value(new T.Vector4()),hearths:value(Array.from({length:fireCount},()=>new T.Vector4())),
+   hems:value(Array.from({length:fireCount*perFire},()=>new T.Vector4())),
    maw:value(new T.Vector4()),pearl:value(new T.Vector4()),mill:value(new T.Vector4()),kilns:value(Array.from({length:4},()=>new T.Vector4(0,-55,0,0))),
    meridian:value(new T.Vector4()),canal:value(new T.Vector4()),barge:value(new T.Vector4()),ducklings:value(Array.from({length:4},()=>new T.Vector2())),brakeLamp:value(new T.Vector4()),
    soundings:value(new T.Vector4()),lampRoom:value(v()),beaconDir:value(v()),boresA:value(new T.Vector4()),boresB:value(new T.Vector4()),boresC:value(new T.Vector4()),
@@ -271,6 +331,9 @@ export function setWeather(u,state,camera){
  u.eye.value.copy(camera.position);
  u.sunDir.value.set(sin(w.sunYaw),w.sunY,-cos(w.sunYaw)).normalize();
  u.lightDir.value.set(.65+air*.27,.84-air*.35,.33-air*.71).normalize();
+ if(u.biome.value===29)u.lightDir.value.lerp(junctionSun(world),1-state.high).normalize();
+ if(u.biome.value===28)u.lightDir.value.lerp(lunarSun(world),1-state.high).normalize();
+ if(u.biome.value===25)u.lightDir.value.lerp(v(.36,.86,.72).normalize(),1-state.high).normalize();
  if(u.biome.value===15)u.lightDir.value.lerp(v(-.8,.76,-.482).normalize(),1-state.high).normalize();
  if(u.biome.value===14)u.lightDir.value.lerp(v(-.794,.643,.342).normalize(),1-state.high).normalize();
  u.orbDir.value.set(sin(yaw),el,-cos(yaw)).normalize();
@@ -281,6 +344,22 @@ export function setWeather(u,state,camera){
  }
  if(u.biome.value===18)twinOrbit(u,state);
  u.mist.value=(1-smooth(0,41,Math.abs(h-64)))*(.64+.2*smooth(650,950,state.raw));
+ if(u.biome.value===30)u.mist.value=u.stratus.value=0;
+ if(u.biome.value===32)u.mist.value=0;
+ if(u.biome.value===29){
+   u.mist.value=u.stratus.value=0;
+   u.junction.value.set(state.age,Math.floor(world/circuit)%2,0,s);
+ }
+ if(u.biome.value===28){
+   u.mist.value=u.stratus.value=0;
+   u.lunar.value.set(state.age,Math.floor(world/circuit)%2);
+ }
+ if(u.biome.value===27){
+   u.mist.value=u.stratus.value=0;
+   u.solar.value.set(state.age,0,0,0);
+ }
+ // Leave the high mist behind on descent so the distant gate is visible.
+ if(u.biome.value===25)u.mist.value*=1-smooth(-3.42,-2.69,state.age)*smooth(24.81,24,state.age);
 }
 import {valeFog} from './voxel-light.js';
 export const atmosphere=`
@@ -289,7 +368,9 @@ export const atmosphere=`
  uniform vec3 flyDir,flyData,moonDir,moonData,flyA,flyB;
  uniform float leg,flyPattern,flightTime;
  uniform float sector,passTime,cosmicSeed,port,tunnel;
- uniform vec4 pearl,maw;
+ uniform vec4 pearl,maw,ashes,solar,boilLight,engineLight;
+ uniform vec2 lunar;
+ uniform vec4 junction;
  uniform vec3 voidInk,veilA,veilB,cold,hot;
  uniform float now,night,space,high,altitude,sea,phase,biome,mirrorPass,mist,stratus;
  #ifdef ON_LAND
@@ -376,20 +457,8 @@ export const atmosphere=`
    vec3 light=mix(vec3(.67,.728,.896),vec3(1.,.903,.973),w);
    return mix(ice,light,.21+.369*band)+.174*max(0.,ray.y+.576);
  }
- // A continuous shell, sampled by ray direction on both sides of the horizon.
- // Keep the last few dozen metres clear for the rocket coach and rails.
- vec3 reentryCloud(vec3 ray){
-   float approach=(phase-1014.)*.0072;
-   vec2 sheet=vec2(ray.x,ray.y*.748-ray.z*.664);
-   sheet=sheet*(.267+.134*approach)+vec2(.346+.049*approach,.41+.005*approach);
-   vec4 a=texture2D(grain,sheet);
-   vec4 b=texture2D(grain,sheet*2.614+a.ra*.096);
-   vec4 c=texture2D(grain,sheet*6.177+b.ar*.089);
-   vec4 q=texture2D(grain,sheet*13.892+c.ra*.12);
-   float w=smoothstep(.233,.773,dot(a.ra,vec2(.381,.166))+.221*b.r+.151*c.a+.081*q.r);
-   vec3 rim=mix(cloudHigh,horizon,.514);
-   return mix(mix(haze,cloudLow,.678),rim,.147+.67*w)+.092*(b.g-.43)+.072*(q.g-.4)+.093*max(0.,ray.y+.51);
- }
+ ${stratusShader}
+ ${moonFromSpace}
  vec3 fogged(vec3 light,vec3 p){
    vec3 vEye=p-cameraPosition;
    float d=length(vEye);
@@ -446,16 +515,33 @@ export const atmosphere=`
    ${pianoFog}
    ${rumbleFog}
    ${mawFog}
+   ${castleFog}
+   ${emberFog}
+   ${lunarFog}
+   ${junctionFog}
+   ${jungleFog}
+   ${caveFog}
    float layer=1.-exp(-d*mist*.015);
    float down=1.-smoothstep(-12.,170.,p.y);
-   float rise=down*smoothstep(50.,143.,altitude);
+   float rise=biome==29.||biome==32.?0.:down*smoothstep(50.,143.,altitude);
    amount=mix(amount,1.,sat(layer+rise));
    fog=mix(fog,cloudHigh,.84*max(mist,rise));
    vec3 result=mix(light,fog,amount);
+   if(biome==28.&&phase>1010.&&high>.65&&d>40.){
+     result=mix(result,lunarApproach(vEye/d),smoothstep(40.,73.,d)*smoothstep(.65,.994,high));
+   }
    if(biome==13.&&winter.w< -2.64&&d>23.){
      result=mix(result,cloudFront(vEye/d),incomingSnow()*smoothstep(23.,54.,d));
    }
-   if(stratus>0.&&d>37.)result=mix(result,reentryCloud(vEye/d),stratus*smoothstep(37.,69.,d));
+   if(stratus>0.){
+     float veil=smoothstep(37.,69.,d);
+     #ifdef ROCK
+       // The cave mouth wraps right around the coaches. Let it emerge
+       // through the descending vapour without covering the nearer train.
+       if(biome==32.)veil=1.;
+     #endif
+     if(veil>0.)result=mix(result,reentryCloud(vEye/max(.01,d)),stratus*veil);
+   }
    return result;
  }
 `;

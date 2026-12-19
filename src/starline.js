@@ -1,22 +1,25 @@
 import {floor,hash,mod,PI,cos,sin,smooth} from './math.js';
+import {circuit} from './line.js';
 
-// The orbit timetable and the ground timetable have different periods.
-// Even when the same pair of planets comes round again the passage can change.
-export const shoal=0,observatory=1,comets=2,flotilla=3,umbra=4,express=5,reef=6,garden=7,wormhole=8;
+// Each group of ten flights contains one of each passage.
+export const shoal=0,observatory=1,comets=2,flotilla=3,umbra=4,express=5,reef=6,garden=7,wormhole=8,fold=9;
 export const entry=728,exit=976;
 const paths=[
- [shoal,observatory,wormhole,comets,flotilla,umbra,express,reef,garden],
- [umbra,reef,express,shoal,flotilla,wormhole,comets,observatory,garden],
- [comets,reef,observatory,umbra,shoal,express,wormhole,garden,flotilla],
- [observatory,flotilla,garden,wormhole,comets,express,reef,shoal,umbra],
- [express,garden,reef,umbra,wormhole,comets,flotilla,observatory,shoal],
- [reef,express,wormhole,shoal,comets,observatory,umbra,flotilla,garden]
+ [shoal,observatory,wormhole,comets,fold,flotilla,umbra,express,reef,garden],
+ [umbra,reef,express,fold,shoal,flotilla,wormhole,comets,observatory,garden],
+ [comets,reef,observatory,fold,umbra,shoal,express,wormhole,garden,flotilla],
+ [observatory,wormhole,garden,flotilla,comets,express,fold,reef,shoal,umbra],
+ [express,garden,reef,umbra,wormhole,comets,flotilla,fold,observatory,shoal],
+ [reef,express,wormhole,shoal,comets,fold,observatory,umbra,flotilla,garden]
 ];
 export const tourLength=paths[0].length;
 export function encounter(n){
  const tour=floor(n/tourLength);
  const plan=tour===0?0:tour===1?1:2+floor(hash(tour,9246,2)*4)%4;
- return paths[plan][mod(n,tourLength)];
+ // The ten-flight tours shift by half a cycle on each lap. Pick the phase
+ // once per tour so even one straddling two laps stays complete.
+ const lap=floor(tour*tourLength/circuit);
+ return paths[plan][mod(n+5*lap,tourLength)];
 }
 // Deep sky, two emission colours, rim light, key light, reflected ambient light.
 export const palettes=[
@@ -28,10 +31,11 @@ export const palettes=[
  [0x080e36,0x254fbf,0x9752de,0xffdf7b,0xffc79b,0x899ada],
  [0x041b2c,0x066a88,0x10e9ae,0x65fff4,0xf5bdff,0x7aaedc],
  [0x160f3b,0x742bbc,0xf778a8,0x94ffec,0xffc787,0xcca0ee],
- [0x060828,0x1740a7,0x9a56ef,0x4afaff,0xffcc9b,0x849ced]
+ [0x060828,0x1740a7,0x9a56ef,0x4afaff,0xffcc9b,0x849ced],
+ [0x060822,0x087d9f,0xe43a70,0x47ffec,0xffd07e,0x788de2]
 ];
 // Lateral bends join the same ascent and descent with zero slope.
-const turns=[0,.119,-.183,.171,-.11,.128,-.15,.061,-.224];
+const turns=[0,.119,-.183,.171,-.11,.128,-.15,.061,-.224,.067];
 export function airBend(s,i){
  const k=floor(s/1200),t=s-1200*k,n=i+k;
  if(t<586||t>1060)return 0;

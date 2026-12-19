@@ -49,11 +49,13 @@ export function orient(obj,pt,forward,bank=0){
  if(bank)obj.rotateZ(bank);
 }
 export function disposeTree(obj) {
+ const materials=new Set();
  obj.traverse(node=>{
    if(node.isInstancedMesh)node.dispose();
    if(node.geometry && !node.geometry.userData.shared)node.geometry.dispose();
-   if(node.material?.userData.owned)node.material.dispose();
+   if(node.material?.userData.owned)materials.add(node.material);
  });
+ for(const material of materials)material.dispose();
  obj.removeFromParent();
  obj.clear();
 }

@@ -1,7 +1,16 @@
 import {T,v,axisY,axisZ,sin,cos,sqrt,TAU,PI,abs,min,max,round,floor,clamp,smooth,mix,blend,tint,place,lerp,dir,cross,rng,hash} from './math.js';
 import {Shape} from './shape.js';
 import {valeSpan} from './voxel-line.js';
+import {laundrySpan} from './laundry/line.js';
+import {pitProps} from './caverns/line.js';
+import {causeway} from './jungle/line.js';
+import {junctionSpan} from './junction/line.js';
+import {deckClearance} from './junction/terminal/rails.js';
+import {moonSpan} from './moon-line.js';
+import {sunSpan} from './sun-line.js';
+import {ashSpan} from './embers-line.js';
 import {mawSpan} from './maw-line.js';
+import {masonry} from './castle-light.js';
 import {rumbleSpan} from './rumble-line.js';
 import {pianoSpan} from './piano-line.js';
 import {reefSpan} from './reef-line.js';
@@ -45,9 +54,9 @@ function rails(route,start,end){
  for(let i=start;i<end;i+=2){
    let a=route.frame(i),c=route.frame(i+2);
    let d=i<0&&route.index!==0?-i:i-432;
-   let air=smooth(-34,17,d);
-   tie(b,a,air,i,rand);
-   tie(b,route.frame(i+1),air,i+1,rand);
+   let air=route.junction?1:route.caverns?smooth(12,54,d):smooth(-34,17,d);
+   tie(b,a,route.moon?1:air,i,rand);
+   tie(b,route.frame(i+1),route.moon?1:air,i+1,rand);
    for(let s of signs){
      let x=.985*s;
      strip(b,a,c,x,-.077,.162,.164,blend(0xd0d7cd,0x82ecff,air),.77-air*1.58);
@@ -80,10 +89,19 @@ function stoneColors(id){
 }
 function arch(b,route,s,id,rand){
  const [stone,trim,edge,brown,bed]=stoneColors(id);
+ const finish=route.castle?masonry:0;
  const D=24,r=10.61,apex=-2.469,drop=8.46;
- const loc=(d,x,y)=>route.frame(s+d).xyz(x,y);
+ // At Kingsmere the arches meet a climbing rail at each end. Keep the
+ // piers plumb, with the spring line directly below the deck.
+ function support(d){
+   const frame=route.frame(s+d);
+   if(!route.castle||Math.abs(frame.f.y)<.001)return frame;
+   const {r,f,xyz}=frame;
+   return {r,u:axisY,f:f.clone().setY(0).normalize(),xyz:(x,y)=>xyz(x,-1.136).addScaledVector(axisY,y+1.136)};
+ }
+ const loc=(d,x,y)=>support(d).xyz(x,y);
  // Slim piers with alternating voussoirs, hand-cut keystones, and a stepped cornice.
- let F=route.frame(s);
+ const F=support(0);
  for(let k of signs){
    let x=2.127*k;
    let prev;
@@ -92,20 +110,20 @@ function arch(b,route,s,id,rand){
      let floorY=apex-drop*(1-m),w=D*.5+r*e;
      let pt=[loc(w,x,floorY),loc(w,x,-1.136),loc(w,x+.093*k,floorY),loc(w+e*.702,x+.093*k,floorY+m*.702)];
      if(prev){
-       b.quad(prev[0],pt[0],pt[1],prev[1],tint(stone,rand(.955,1.02)),0,null,edge);
+       b.quad(prev[0],pt[0],pt[1],prev[1],tint(stone,rand(.955,1.02)),finish,null,edge);
        b.quad(prev[2],pt[2],pt[3],prev[3],tint(trim,rand(.76,.994)));
        if(k===1)b.quad(prev[0],pt[0],loc(w,-x,floorY),prev[4],tint(brown,.85));
      }
      pt.push(loc(w,-x,floorY));
      prev=pt;
    }
-   b.quad(loc(0,x,-24),loc(1.4,x,-24),loc(1.4,x,-1.136),loc(0,x,-1.136),stone);
-   b.quad(loc(22.6,x,-24),loc(24,x,-24),loc(24,x,-1.136),loc(22.6,x,-1.136),stone);
+   b.quad(loc(0,x,-24),loc(1.4,x,-24),loc(1.4,x,-1.136),loc(0,x,-1.136),stone,finish);
+   b.quad(loc(22.6,x,-24),loc(24,x,-24),loc(24,x,-1.136),loc(22.6,x,-1.136),stone,finish);
    b.bar(loc(12,x+.097*k,apex-.254),loc(12,x+.098*k,apex+.954),.995,.213,trim);
  }
  function abutment(frame,cap){
    const {u,r,f,xyz}=frame;
-   const pier=(y,w,t,l,c)=>b.box(xyz(0,y),r.clone().multiplyScalar(.5*w),u.clone().multiplyScalar(t*.5),f.clone().multiplyScalar(-.5*l),c);
+   const pier=(y,w,t,l,c)=>b.box(xyz(0,y),r.clone().multiplyScalar(.5*w),u.clone().multiplyScalar(t*.5),f.clone().multiplyScalar(-.5*l),c,finish);
    pier(-12.5,4.61,22.5,2.866,stone);
    pier(-8.633,4.978,.346,3.18,trim);
    pier(-8.933,4.778,.284,3.003,edge);
@@ -123,8 +141,8 @@ function arch(b,route,s,id,rand){
      }
    }
  }
- abutment(F,false);
- if(route.bella&&s+D===432)abutment(route.frame(s+D),true);
+ abutment(F,route.castle&&s===-48);
+ if((route.bella&&s+D===432)||(route.castle&&s+D===480))abutment(support(D),true);
  for(let i=0;i<24;i+=2){
    const a=route.frame(s+i),c=route.frame(s+i+2);
    strip(b,a,c,0,-.92,4.51,1.024,edge);
@@ -158,11 +176,14 @@ export class Railway {
    for(let start=-480;start<1152;start+=48){
      let b=rails(this.route,start,start+48);
      let mesh=b.mesh(this.mat,this.root);
+     if(this.route.junction)deckClearance(mesh);
      this.parts.push([start,start+48,mesh]);
      yield;
    }
    let r=rng(this.route.index*153+3460);
-   for(let start=this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works?-96:this.route.index===0?-48:0;start<432;start+=48){
+   const extended=this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
+   const first=extended?-96:this.route.castle||this.route.index===0?-48:0;
+   for(let start=first;start<(this.route.castle?480:432);start+=48){
      const b=new Shape();
      const i=biomeAt(this.route.index);
      for(let s of [start,start+24]){
@@ -177,7 +198,15 @@ export class Railway {
              strip(b,a,q,2.373*k,-.319,.083,.079,0xcb8842,.647);
            }
          }
-       }else if(this.route.maw)mawSpan(b,this.route,s,strip);
+       }else if(this.route.laundry)laundrySpan(b,this.route,s,strip);
+       else if(this.route.caverns)pitProps(b,this.route,s,strip);
+       else if(this.route.jungle)causeway(b,this.route,s,strip,r);
+       else if(this.route.junction)junctionSpan(b,this.route,s,strip);
+       else if(this.route.moon)moonSpan(b,this.route,s,strip);
+       else if(this.route.sun)sunSpan(b,this.route,s,strip);
+       else if(this.route.embers)ashSpan(b,this.route,s,strip);
+       else if(this.route.castle)arch(b,this.route,s,0,r);
+       else if(this.route.maw)mawSpan(b,this.route,s,strip);
        else if(this.route.rumble)rumbleSpan(b,this.route,s,strip);
        else if(this.route.piano)pianoSpan(b,this.route,s,strip);
        else if(this.route.reef)reefSpan(b,this.route,s,strip);
@@ -195,12 +224,14 @@ export class Railway {
          if(i===2||i===4)filigree(b,this.route,s,i);
        }
      }
-     this.parts.push([start,start+48,b.mesh(this.mat,this.root)]);
+     const mesh=b.mesh(this.mat,this.root);
+     if(this.route.junction)deckClearance(mesh);
+     this.parts.push([start,start+48,mesh]);
      yield;
    }
  }
  update(s){
-   const behind=this.route.maw?96:34;
+   const behind=this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.castle?96:34;
    for(let [a,b,m] of this.parts)m.visible=b>s-behind&&a<s+382;
  }
 }

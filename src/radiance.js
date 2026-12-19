@@ -1,4 +1,6 @@
 import {T,v,clamp,smooth,min,max} from './math.js';
+import {foldLens} from './fold-lens.js';
+import {heatLens} from './sun-heat.js';
 
 // Three small light buffers. Downsample bright, saturated sources once, then
 // soften the close halo and the broader scatter separately in the fog.
@@ -15,6 +17,8 @@ const down=`
    vec3 c=texture2D(source,p).rgb;
    float peak=max(max(c.r,c.g),c.b);
    float t=smoothstep(.46+.119*min(1.,canalTone),.957+.036*min(1.,canalTone),peak);
+   if(canalTone>5.5)t=smoothstep(.739,1.,peak);
+   else if(canalTone>4.5)t=smoothstep(.381,.959,c.g+.144*c.b);
    return mix(c,c*c*t,threshold);
  }
  void main(){
@@ -51,7 +55,19 @@ const resolve=`
    vec3 c=1.-(1.-sharp)*exp(-flux*1.03);
    c+=.071*near;
    c*=1.-smoothstep(.06,.571,edge)*.237;
-   if(canalTone>3.5){
+   if(canalTone>7.5){
+     vec3 deep=clamp((image-.016)*1.047,0.,1.);
+     c=1.-(1.-deep)*exp(-(.48*near+.526*wide+.64*haze));
+     c*=1.-.33*smoothstep(.035,.542,edge);
+   }else if(canalTone>6.5){
+     vec3 coat=clamp((image-.024)*1.072,0.,1.);
+     c=1.-(1.-coat)*exp(-(.47*near+.423*wide+.412*haze)*vec3(.978,1.025,1.071));
+     c*=1.-.249*smoothstep(.069,.56,edge);
+   }else if(canalTone>5.5){
+     vec3 coat=clamp((image-.01)*1.028,0.,1.);
+     c=1.-(1.-coat)*exp(-(.51*near+.273*wide+.202*haze));
+     c*=1.-.265*smoothstep(.062,.55,edge);
+   }else if(canalTone>3.5){
      vec3 deep=clamp((image-.027)*1.078,.0,1.);
      vec3 body=pow(deep,vec3(1.04,1.055,1.012))+vec3(.006,.01,.019);
      c=1.-(1.-body)*exp(-(near*.481+wide*.49+haze*.514)*vec3(.924,1.05,1.118));
@@ -93,26 +109,44 @@ export class Radiance {
     amount:{value:1},canalTone:{value:0},threshold:{value:1}};
    const program=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
    this.down=program(down);this.blur=program(blur);this.resolve=program(resolve);
+   this.lens=program(foldLens);this.heat=program(heatLens);
+   u.grain=view.u.grain;u.solar=view.u.solar;u.flare=view.u.flare;
+   u.resolution=view.u.resolution;u.passTime=view.u.passTime;
+   u.spine={value:new T.Vector4()};
    const plane=this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),this.down);
    plane.frustumCulled=false;this.scene.add(plane);
  }
- start(view){
+ start(view,fold=false){
    const {x:w,y:h}=view.u.resolution.value;
    this.color.setSize(w,h);
-   for(const {ratio,front,back} of this.levels){
+   if(!fold)for(const {ratio,front,back} of this.levels){
      const x=max(1,Math.ceil(w/ratio)),y=max(1,Math.ceil(h/ratio));
      front.setSize(x,y);back.setSize(x,y);
    }
    this.ready=true;view.renderer.setRenderTarget(this.color);
  }
- finish(view,state){
+ projectTrain(camera,route,state){
+   const tail=route.frame(state.s+1).xyz(0,2.6).project(camera);
+   const head=route.frame(state.s+36).xyz(0,2.6).project(camera);
+   this.uniforms.spine.value.set(tail.x,tail.y,head.x,head.y).multiplyScalar(.5).addScalar(.5);
+ }
+ // Between worlds the radiance pass is idle. Borrow just its colour
+ // buffer and fullscreen triangle pair for the brief orbital distortion.
+ distort(view,route,state){
+   const u=this.uniforms,{camera,renderer}=view;
+   this.projectTrain(camera,route,state);
+   u.source.value=this.color.texture;u.amount.value=state.fold;
+   this.mesh.material=this.lens;
+   renderer.setRenderTarget(null);renderer.render(this.scene,camera);
+ }
+ finish(view,state,route){
    const u=this.uniforms,r=view.renderer,source=this.color;
    const render=(target,input,mat,x=0,y=0)=>{
      u.stepUV.value.set(x/input.width,y/input.height);
      u.source.value=input.texture;
      this.mesh.material=mat;r.setRenderTarget(target);r.render(this.scene,view.camera);
    };
-   u.canalTone.value=view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
+   u.canalTone.value=route.caverns?8:route.junction?7:route.moon?6:route.sun?5:view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
    let prev=source;
    for(const {ratio,front,back} of this.levels){
      u.threshold.value=prev===source?1:0;
@@ -123,7 +157,8 @@ export class Radiance {
      prev=front;
    }
    u.amount.value=(view.u.biome.value===24?.68:view.u.biome.value===22?.48:1)*(1-smooth(.07,.975,state.high));
-   render(null,source,this.resolve);
+   if(route.sun)this.projectTrain(view.camera,route,state);
+   render(null,source,route.sun?this.heat:this.resolve);
  }
  release(lost=false){
    if(this.ready){
@@ -132,7 +167,7 @@ export class Radiance {
      this.ready=false;
    }
    if(lost){
-     this.down.dispose();this.blur.dispose();this.resolve.dispose();
+     this.down.dispose();this.blur.dispose();this.resolve.dispose();this.lens.dispose();this.heat.dispose();
      this.mesh.geometry.dispose();
    }
  }

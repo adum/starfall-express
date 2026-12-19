@@ -54,6 +54,19 @@ const paneFrag=`
    col+=joint*vec3(.051,.21,.26)+ice*.115*contact;
    float alpha=.106+.474*rim+.124*band+.192*strip+.52*h+shine*.49+line*.492+.077*joint;
    alpha+=.071*contact+.032*visor+.098*soft+.196*gasket;
+   if(biome==26.)col=mix(.24*col+.09*vec3(.54,.26,.19),col,high);
+   if(biome==27.){
+     vec2 uv=r.xz*.143+P.xz*.012+vec2(0.,solar.x*.015);
+     float hot=texture2D(grain,uv).r;
+     float loop=exp(-18.*abs(r.y+.117+.249*sin(4.2*r.x+3.1*hot+.14*solar.x)));
+     vec3 gold=mix(vec3(.073,.031,.091),vec3(.846,.334,.061),smoothstep(-.61,.29,-r.y));
+     gold+=vec3(1.,.799,.396)*(.34*strip+.45*rim+.29*loop+.29*band+.11*hot+.057*solar.y);
+     vec3 ray=boilLight.xyz-P;
+     float reflection=pow(sat(dot(r,normalize(ray))),8.);
+     gold+=vec3(1.,.694,.251)*reflection*boilLight.w*3.1/(1.+.0015*dot(ray,ray));
+     col=mix(col,gold,1.-high);
+     alpha+=.081*(1.-high);
+   }
    if(biome==12.&&high<.99){
      col+=cityShine(P,n,normalize(cameraPosition-P),.78,rim)*.733*(1.-high);
      vec2 bead=vec2(st.x*45.,st.y*27.);

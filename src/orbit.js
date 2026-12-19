@@ -2,7 +2,8 @@ import {T,TAU,sin,cos,rng,disposeTree} from './math.js';
 import {material} from './render.js';
 import {atmosphere} from './weather.js';
 import {wakeMaterial} from './wakes.js';
-import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole} from './starline.js';
+import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold} from './starline.js';
+import {foldedRailway} from './fold.js';
 import {throat,throatMaterial} from './wormhole.js';
 import {Passage,spaceMaterial} from './astronomy.js';
 import {whalePod} from './leviathan.js';
@@ -16,7 +17,7 @@ import {arcadia} from './arcadia.js';
 
 const passages={
  [shoal]:whalePod,[observatory]:orrery,[comets]:cometGarden,[flotilla]:sunFleet,
- [umbra]:embers,[express]:midnightLimited,[reef]:migration,[garden]:arcadia,[wormhole]:throat
+ [umbra]:embers,[express]:midnightLimited,[reef]:migration,[garden]:arcadia,[wormhole]:throat,[fold]:foldedRailway
 };
 
 const streamV=`

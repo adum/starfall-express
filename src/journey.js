@@ -1,6 +1,7 @@
 import {T,v,clamp,min,max,disposeTree} from './math.js';
-import {inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble,inMaw} from './line.js';
+import {inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble,inMaw,inCastle,inEmbers} from './line.js';
 import {Route,timeline,follow} from './track.js';
+import {opening as stationStart} from './junction/views/replay.js';
 import {setWeather} from './weather.js';
 import {tideShader} from './upsea.js';
 import {jellyShader} from './nocturne.js';
@@ -30,6 +31,7 @@ class World {
    yield* this.rail.build();
    this.starMesh=transit.create(route,this.air);yield;
    this.land=new Landscape(route,view,this.root,this.air);
+   if(route.embers)this.land.seed=journey.emberSeed;
    yield* this.land.build();
  }
  advance(deadline){
@@ -41,12 +43,13 @@ class World {
  attach(view){
    view.solid.add(this.root);view.misc.add(this.air);
    view.batches=this.land.ground;
-   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble&&!this.route.maw;
+   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble&&!this.route.maw&&!this.route.embers&&!this.route.sun&&!this.route.moon&&!this.route.junction&&!this.route.laundry;
    view.mirrorFresh=false;
  }
  dispose(){
    if(this.route?.squall){this.land?.view.stormCore?.release();this.land?.view.glow?.release()}
-   if(this.route?.works||this.route?.dunes||this.route?.piano||this.route?.maw)this.land?.view.glow?.release();
+   if(this.route?.caverns||this.route?.junction||this.route?.moon||this.route?.sun||this.route?.works||this.route?.dunes||this.route?.piano||this.route?.maw)this.land?.view.glow?.release();
+   if(this.route?.junction)this.land?.ground.userData.picture?.release();
    if(this.route?.city)this.land?.view.releaseCity();
    if(this.route?.sewer){
      this.land?.view.glow?.release();
@@ -56,6 +59,7 @@ class World {
      const sheet=this.land?.view.stationFX?.paper?.uniforms;
      sheet?.paper.value.dispose();sheet?.posters.value.dispose();
    }
+   this.land?.ground.userData.printed?.dispose();
    disposeTree(this.root);
    disposeTree(this.air);
  }
@@ -72,6 +76,7 @@ export class Journey {
    this.fx=new Atmospherics(view);
    this.transit=new Transit(view);
    this.active=null;this.incoming=null;
+   this.emberSeed=Math.floor(Math.random()*0x40000000);
  }
  async embark(index=0){
    // Start linking the programs in parallel while the islands and the railway
@@ -81,10 +86,13 @@ export class Journey {
    for(const mat of [v.depth,v.terrain,v.rail,v.jelly,this.transit.streamMat,this.transit.spaceMat,this.transit.wakeMat,this.transit.throatMat]){
      samples.add(new T.Mesh(g,mat));
    }
-   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index)||inMaw(index))v.startLocal(index);
+   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index)||inMaw(index)||inCastle(index)||inEmbers(index)||inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index))v.startLocal(index);
    for(const mat of v.departure?[v.depth,v.surface]:[v.depth,v.surface,v.tides])samples.add(new T.InstancedMesh(g,mat,1));
    v.scene.add(samples);
    const shaders=r.compileAsync(v.scene,v.camera);
+   // Stops without cloud banks still need the vapor atlas uploaded
+   // before the first approach to a cloudier planet.
+   if(inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index))r.initTexture(v.u.vapor.value);
    const initial=this.incoming=new World(index,this);
    while(!initial.ready){
      await new Promise(requestAnimationFrame);
@@ -117,6 +125,7 @@ export class Journey {
    this.incoming=null;
    this.active.advance(Infinity);
    this.active.attach(this.view);
+   if(this.active.route.embers)this.emberSeed++;
    if(!this.primed){this.primed=true;this.prime()}
  }
  // Manual and automatic arrivals share the same one-world staging slot.
@@ -125,7 +134,9 @@ export class Journey {
    if(this.incoming&&this.incoming.i!==i){
      this.incoming.dispose();this.incoming=null;
    }
-   if(this.active.i===i)return true;
+   // Re-selecting The Last Fires rebuilds the whole street in the usual
+   // staging slot, leaving the old scene visible until the swap.
+   if(this.active.i===i&&!this.active.route.embers)return true;
    if(!this.incoming)this.incoming=new World(i,this);
    if(!this.incoming.ready)this.incoming.advance(performance.now()+budget);
    const ready=this.incoming.ready;
@@ -141,16 +152,32 @@ export class Journey {
  restart(){
    this.view.mirrorFresh=false;
    this.stock.saloon.restart();
+   if(this.active.route.embers&&this.incoming?.i===this.active.i&&this.incoming.ready){
+     this.view.baked=null;
+     this.arrive(this.active.i);
+   }else this.active?.land.replay?.();
  }
- render(t){
+ render(t,stationView){
    const state=timeline(t),view=this.view;
+   // The platform cameras are already at the Junction while the
+   // Express is still in orbit. Keep local light and the prelinked
+   // station programs until the train reaches the same altitude.
+   if(stationView&&inJunction(state.world)&&state.age>=stationStart-.00001&&state.age<0){
+     state.space=state.high=0;
+   }
    if(view.departure)view.selectClimate(state);
    if(this.active?.i!==state.world)this.arrive(state.world);
    this.state=state;
    const {route,rail,land,starMesh}=this.active;
-   follow(view.camera,route,state,view.w/view.h);
+   const {guests,hail}=this.stock.saloon;
+   state.wave=t-guests.friend.start;
+   if(route.junction&&hail&&t>=hail.time){
+     state.wave=t-hail.time;
+     state.hail=hail;
+   }
+   const aspect=view.w/view.h;
+   if(!stationView||!land.stationView?.(stationView,state,aspect))follow(view.camera,route,state,aspect);
    setWeather(view.u,state,view.camera);
-   state.wave=t-this.stock.saloon.guests.friend.start;
    view.keeperTarget=null;view.keyboard=null;
    rail.update(state.s);land.update(state);this.sky.update(state);
    this.stock.update(route,state);land.updateTrain?.(this.stock,state);this.capsule.update(route,state);
@@ -159,7 +186,7 @@ export class Journey {
    this.fx.update(route,state,this.stock,land,this.capsule,this.transit);
    view.draw(route,state);
    if(view.departure)view.prepareVoyage();
-   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble||route.maw)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
+   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
      if(land.upload!==false)view.primeTerrain(land);
      else if(state.age> -4.82){
        // Cast exactly the same shadow as on first sight of the land. The

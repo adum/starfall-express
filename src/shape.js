@@ -89,25 +89,35 @@ export class Shape {
  }
  orb(p,rx,ry,rz,c,n=10,m=6,finish=0,smooth=true,shade=1){
    if(Shape.tile){n=min(n,max(5,round(n*.613)));m=min(m,max(3,round(m*.643)))}
-   let rings=[],N=[];
+   // Smooth ellipsoids share each latitude between both adjoining strips.
+   // Both poles collapse to a single vertex and a fan of n triangles.
+   let prior,start,color;
    for(let j=0;j<=m;j++){
-     let b=PI*(j/m-.5),r=cos(b),y=sin(b),pts=[],normals=[];
-     for(let i=0;i<n;i++){
-       let a=TAU*i/n,x=r*cos(a),z=-r*sin(a);
-       pts.push(place(p,rx*x,ry*y,rz*z));
-       normals.push(v(x/rx,y/ry,z/rz).normalize());
+     const b=PI*(j/m-.5),r=cos(b),y=sin(b),pole=j===0||j===m;
+     const row=smooth?null:[],base=this.count;
+     const q=tint(c,mix(shade,1,j/m));
+     for(let i=0;i<(pole?1:n);i++){
+       const a=TAU*i/n,x=pole?0:r*cos(a),z=pole?0:-r*sin(a);
+       const pt=place(p,rx*x,ry*y,rz*z);
+       if(smooth)this.vert(pt,v(x/rx,y/ry,z/rz).normalize(),q,finish);
+       else row.push(pt);
      }
-     rings.push(pts);N.push(normals);
-   }
-   for(let j=0;j<m;j++){
-     const q=tint(c,mix(shade,1,j/m)),q2=tint(c,mix(shade,1,(j+1)/m));
-     if(!smooth&&(j===0||j===m-1)){
-       for(let i=0;i<n;i++){
-         const k=(i+1)%n;
-         if(j===0)this.tri(rings[0][0],rings[1][k],rings[1][i],q,finish);
-         else this.tri(rings[j][i],rings[j][k],rings[m][0],q2,finish);
-       }
-     }else this.band(rings[j],rings[j+1],q,finish,true,smooth?N[j]:null,N[j+1],q2);
+     if(j>0){
+       if(smooth){
+         for(let i=0;i<n;i++){
+           const k=(i+1)%n;
+           if(j>1)this.idx.push(start+i,start+k,j===m?base:base+k);
+           if(j<m)this.idx.push(j===1?start:start+i,base+k,base+i);
+         }
+       }else if(j===1||j===m){
+         for(let i=0;i<n;i++){
+           const k=(i+1)%n;
+           if(j===1)this.tri(prior[0],row[k],row[i],color,finish);
+           else this.tri(prior[i],prior[k],row[0],q,finish);
+         }
+       }else this.band(prior,row,color,finish,true,null,null,q);
+     }
+     start=base;prior=row;color=q;
    }
  }
  hoop(p,normal,r,wire,c,n=24,m=6,finish=.55,a0=0,a1=TAU){
@@ -155,9 +165,9 @@ export class Instances {
  constructor(parent,material){
    this.root=parent;this.mat=material;this.items=new Map();
  }
- put(geo,p,scale=1,angle=0,tilt=0){
+ put(geo,p,scale=1,angle=0,tilt=0,pitch=0){
    if(!this.items.has(geo))this.items.set(geo,[]);
-   let m=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,angle,tilt,'YXZ'));
+   let m=new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,angle,tilt,'YXZ'));
    m.scale(typeof scale==='number'?v(scale,scale,scale):scale);
    m.setPosition(p);
    this.items.get(geo).push(m);

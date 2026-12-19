@@ -122,10 +122,16 @@ export const deepSky=`
 import {remoteLand} from './alien-light.js';
 export const surfaceFromOrbit=`
  vec3 homeward(vec3 stars,vec3 d){
+   if(port==29.)return stars;
    float level=smoothstep(721.,1098.,phase);
    float horizonY=mix(-.85,-.10,level)-.08*d.x*d.x;
    float d0=d.y-horizonY;
    if(d0>.339)return stars;
+   if(port==28.){
+     float edge=d0-.006*(texture2D(grain,d.xz*4.).g-.5);
+     vec3 moon=lunarApproach(d)+vec3(.17,.19,.21)*exp(-24.*abs(edge));
+     return mix(moon,stars,smoothstep(-.006,.007,edge));
+   }
    // The compressed texture at the limb opens out to an overhead map.
    vec2 st=d.xz*(.763/(1.-.264*d.y)-.216*sqrt(max(.0,-d0)));
    st+=vec2(.191*port+.127*cosmicSeed,.119*port+phase*.00043);
@@ -134,6 +140,16 @@ export const surfaceFromOrbit=`
    vec4 c=texture2D(grain,st*5.18+b.ra*.042);
    float v=.474*a.a+.351*a.r+.124*b.a+.051*c.r;
    float rock=.56*b.r+.237*c.r+.222*a.g;
+   if(port==27.){
+     float detail=texture2D(grain,st*18.+b.ra*.083).g;
+     float heat=.34*a.a+.26*b.r+.214*c.a+.186*detail;
+     float edge=d0-.027*(c.r-.48);
+     vec3 fire=mix(vec3(.631,.044,.001),vec3(1.,.411,.009),smoothstep(.311,.56,heat));
+     fire+=vec3(.81,.691,.425)*smoothstep(.463,.746,heat);
+     vec3 corona=vec3(1.,.207,.019)*exp(-abs(edge)*14.)*(.5+rock);
+     corona+=vec3(1.,.866,.441)*exp(-abs(edge)*86.);
+     return mix(fire,stars,smoothstep(-.014,.022,edge))+corona;
+   }
    float ice=smoothstep(.412,.579,rock);
    float shore=smoothstep(.462,.501,v);
    float wave=smoothstep(.382,.576,.69*a.x+.31*b.x);

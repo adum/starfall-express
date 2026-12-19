@@ -26,6 +26,59 @@
     #sound:hover { background:rgba(8,30,48,.88) }
     #sound:active { transform:scale(.96) }
     #sound[aria-pressed=true] .muted, #sound[aria-pressed=false] .waves { display:none }
+    #station-views {
+      --edge:20px;
+      position:absolute; z-index:1; left:max(var(--edge),env(safe-area-inset-left)); top:max(var(--edge),env(safe-area-inset-top));
+      color:#fff9eb; font:600 13px/1.2 system-ui,sans-serif;
+      -webkit-user-select:none; user-select:none;
+    }
+    #station-views button {
+      display:flex; align-items:center; gap:9px; height:44px; color:inherit; font:inherit;
+      border:0; background:transparent; padding:0 13px; border-radius:12px; cursor:pointer; touch-action:manipulation;
+    }
+    #station-views #show-views, #view-options {
+      border:1px solid #fff8e44d; background:rgba(8,30,48,.88); border-radius:24px;
+      box-shadow:0 3px 12px #00132726;
+    }
+    #show-views svg { color:#ffda87 }
+    #station-views #show-views:is(:hover,[aria-expanded=true]) { background:#071a30 }
+    #view-options {
+      position:absolute; top:53px; left:0; padding:7px; width:min(215px,calc(100vw - 24px)); border-radius:19px;
+      max-height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow:auto;
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      background:rgba(6,23,40,.92); box-shadow:0 8px 32px #000d2038;
+    }
+    #view-options p { padding:6px 12px 9px; margin:0; color:#ffda87; font-size:12px }
+    #view-options #station-tip {
+      margin:5px 12px 3px; padding:10px 0 3px; color:#d2e5f6; font-weight:500;
+      border-top:1px solid #fff9eb29; line-height:1.5; text-wrap:balance;
+    }
+    #station-tip kbd { color:#ffda87; font:700 12px system-ui,sans-serif }
+    @media (max-height:390px) { #station-tip { display:none } }
+    #view-options button { width:100%; justify-content:space-between; text-align:left }
+    #view-options button:focus-visible { outline:2px solid #fff4af; outline-offset:-2px }
+    #view-options button[aria-current=true] { background:#ffda8721 }
+    #view-options button[aria-current=true]::after {
+      content:""; width:10px; height:5px; border:solid #ffda87; border-width:0 0 2px 2px; transform:translateY(-2px) rotate(-45deg);
+    }
+    #view-options button:hover { background:#f0faff24 }
+    @media (max-width:480px),(max-height:500px) {
+      #station-views { --edge:12px }
+    }
+    @media (max-width:353px),(max-height:315px) {
+      #station-views #show-views { width:44px; padding:0; justify-content:center }
+      #show-views span { display:none }
+    }
+    @media (max-height:320px) {
+      #view-options:not([hidden]) {
+        display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:5px;
+        width:min(464px,calc(100vw - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right))));
+      }
+      #view-options p { grid-column:1/-1; padding:5px 10px }
+      #view-options button { justify-content:center; text-align:center; font-size:12px; padding:0 6px; text-wrap:balance }
+      #view-options button[aria-current=true] { color:#ffda87 }
+      #view-options button[aria-current=true]::after { display:none }
+    }
     #piano {
       position:absolute; z-index:1; right:max(20px,env(safe-area-inset-right)); bottom:max(20px,env(safe-area-inset-bottom));
       user-select:none; -webkit-user-select:none;
@@ -135,6 +188,30 @@
     #switcher .stop svg {
       position:absolute; top:6px; right:6px; padding:2px; color:#0b233c; background:var(--gold); border-radius:50%;
       box-shadow:0 1px 5px #11172e44; stroke-width:2.3;
+    }
+    #switcher .stop[data-world=laundry]::before {
+      background:url("./assets/laundry.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=caverns]::before {
+      background:url("./assets/caverns.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=jungle]::before {
+      background:url("./assets/jungle.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=junction]::before {
+      background:url("./assets/junction.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=moon]::before {
+      background:url("./assets/moon.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=sun]::before {
+      background:url("./assets/sun.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=embers]::before {
+      background:url("./assets/embers.webp") center 55% / cover no-repeat;
+    }
+    #switcher .stop[data-world=castle]::before {
+      background:url("./assets/castle.webp") center 47% / cover no-repeat;
     }
     #switcher .stop[data-world=maw]::before {
       background:url("./assets/maw.webp") center 45% / cover no-repeat;
@@ -251,6 +328,23 @@
     </svg>
     <span>Sound off</span>
   </button>
+  <div id="station-views" data-gallery-ui hidden>
+    <button id="show-views" type="button" title="Station views" aria-label="Station views" aria-controls="view-options" aria-expanded="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M2 8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/>
+        <circle cx="12" cy="12.8" r="4.25"/>
+        <circle cx="18.5" cy="9.3" r="1" stroke="none" fill="currentColor"/>
+      </svg>
+      <span>Station views</span>
+    </button>
+    <div id="view-options" role="group" aria-labelledby="replay-title" aria-describedby="station-tip" hidden>
+      <p id="replay-title">Replay Elsewhere Junction</p>
+      <button type="button" data-view="">Ride the Express</button>
+      <button type="button" data-view="trains">Follow the trains</button>
+      <button type="button" data-view="locals">Meet the locals</button>
+      <p id="station-tip">Tap a traveler or press <kbd>W</kbd> to say hello.</p>
+    </div>
+  </div>
   <div id="piano" data-gallery-ui hidden>
     <button type="button" id="show-keys" aria-expanded="false" aria-controls="piano-keys" aria-label="Piano keys" title="Piano keys">
       <svg viewBox="0 0 28 21" width="24" height="19" aria-hidden="true">

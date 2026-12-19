@@ -1,6 +1,8 @@
 import {v,axisX,axisY,axisZ,sin,cos,PI,TAU,min,max,abs,mod,mix,dir,lerp,smooth,windowed,place,clamp,tint,blend} from './math.js';
 import {Shape} from './shape.js';
 import {curve} from './astronomy.js';
+import {inJunction} from './line.js';
+import {reply} from './junction/photograph/shutter.js';
 import {stools} from './interior.js';
 import {sleeve,jacket,face,ball,link,skinTones,cream,umber,ink,coal,teal,deep,lemon,chalk,gold,bronze,navy,sun,silk,ivory,red,cherry,wine,aqua} from './puppets.js';
 
@@ -69,16 +71,19 @@ function photographer(rig,root){
  rig.act((t,s,eye,bend)=>{
    const seq=s.sec,first=s.flight===0?2.4:6.9;
    const near=windowed(first-1.5,first-.485,first+.557,first+1.294,seq);
-   const far=windowed(11.58,12.655,13.491,14.756,seq);
+   const exchange=inJunction(s.world);
+   const far=exchange?windowed(14.681,15.31,16.079,16.611,seq):windowed(11.58,12.655,13.491,14.756,seq);
+   const portrait=exchange?far:0;
    const stars=windowed(25.581,27.979,30.77,32.367,seq);
    const up=max(near,far,stars),breathe=sin(2.83*t);
-   const click=min(abs(seq-first),abs(seq-13.2),abs(seq-29.1));
+   const click=min(abs(seq-first),abs(seq-(exchange?reply:13.2)),abs(seq-29.1));
    const flash=smooth(.174,0,click);
    light.alpha=.874*flash;hot.alpha=1.396*flash;
-   const pitch=mix(-.245+.288*breathe,-.13+.064*breathe-.244*stars,up);
-   const yaw=mix(-.323+.664*sin(.891*t),-.41*near-.053*far-.174*stars+.129*cos(t*1.527),up);
-   const head=pose(t,s,bend,pitch,yaw,.103*sin(t*2.081),.773-.53*up,.852*flash);
-   const p=at(head,v(0,.024,.481));
+   const pitch=mix(-.245+.288*breathe,-.13+.064*breathe-.244*stars,up)+.047*portrait;
+   const angle=-.41*near-.053*far-.174*stars+.129*cos(t*1.527);
+   const yaw=mix(-.323+.664*sin(.891*t),mix(angle,.511,portrait),up);
+   const head=pose(t,s,bend,pitch,yaw,.103*sin(t*2.081),.773-.53*up+.611*portrait,.852*flash);
+   const p=at(head,v(0,.024-.439*portrait,.481));
    cam.position.copy(lerp(v(.028,.041+.027*breathe,.451),p,up));
    cam.position.z+=.086*sin(PI*up);
    cam.rotation.set(mix(.29+.141*cos(t*2.677),head.rotation.x,up),yaw*up,head.rotation.z*.925,'YXZ');

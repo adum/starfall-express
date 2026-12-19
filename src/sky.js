@@ -1,4 +1,11 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
+import {emberSky} from './embers-light.js';
+import {midnight} from './laundry/stage.js';
+import {jungleSky} from './jungle/light.js';
+import {junctionSky,moonlet,satellite} from './junction/light.js';
+import {lunarSky} from './moon-light.js';
+import {solarSky} from './sun-light.js';
+import {castleSky} from './castle-light.js';
 import {mawSky} from './maw-light.js';
 import {rumbleSky} from './rumble-light.js';
 import {pianoSky} from './piano-light.js';
@@ -76,6 +83,13 @@ const skyFrag=`
  ${pianoSky}
  ${rumbleSky}
  ${mawSky}
+ ${castleSky}
+ ${emberSky}
+ ${solarSky}
+ ${lunarSky}
+ ${junctionSky}
+ ${jungleSky}
+ ${midnight}
  ${binarySky}
  void main(){
    vec3 d=normalize(worldDir);
@@ -93,7 +107,15 @@ const skyFrag=`
      col+=mix(vec3(.06,.87,.69),vec3(.59,.17,.93),smoothstep(-.9,.42,d.x))*
        (.17+texture2D(grain,vec2(u.x*.78+.01*now,.4)).x)*beam*.97;
    }
-   if(biome==24.)col=passSky(d);
+   if(biome==30.)col=rooftopSky(d);
+   else if(biome==31.)col=monsoon(d);
+   else if(biome==32.)col=vec3(.019,.034,.076);
+   else if(biome==29.)col=switchyard(d);
+   else if(biome==28.)col=seleneSky(d);
+   else if(biome==27.)col=coronaSky(d);
+   else if(biome==26.)col=ashSky(d);
+   else if(biome==25.)col=summerSky(d);
+   else if(biome==24.)col=passSky(d);
    else if(biome==23.)col=riftSky(d);
    else if(biome==22.)col=palaceSky(d);
    else if(biome==21.){
@@ -137,7 +159,8 @@ const skyFrag=`
        stars=planet(stars,d,moonDir,moonData,mix(vec3(.12,.227,.59),veilB,.28),mix(vec3(.833,.923,1.),cold,.421),1.,1.-flyPattern,flightTime);
      }
      stars=homeward(stars,d);
-     col=mix(col,stars,space);
+     float blendSky=biome==28.&&phase>943.?max(space,smoothstep(.65,.994,high)):space;
+     col=mix(col,stars,blendSky);
    }
    col=mix(col,cloudHigh,mist*.75);
    if(stratus>0.)col=mix(col,reentryCloud(d),stratus);
@@ -230,12 +253,17 @@ const starVert=`
    float twinkle=.81+.19*mix(sin(seed.x*9.+now*rate),sin(seed.x*9.+flightTime*rate),space);
    float skyMask=clearSky(orbDir,orbData.x)*clearSky(normalize(vec3(.61,.3,-1.)),.044);
    skyMask*=clearSky(sunDir,biome==1.?.107:(biome==4.?.091:.052));
+   if(biome==29.){
+     skyMask*=clearSky(${moonlet},.035);
+     skyMask*=clearSky(${satellite},.051);
+   }
    float orbitMask=1.;
    if(high>.001){
      float limb=mix(-.85,-.10,smoothstep(721.,1098.,phase))-.08*pos.x*pos.x;
      orbitMask=clearSky(flyDir,flyData.x)*clearSky(moonDir,moonData.x)*smoothstep(limb,limb+.018,pos.y);
    }
    float light=max(space,night*(1.-high)*.84)*mix(skyMask,orbitMask,space);
+   if(biome==30.||biome==32.)light*=space;
    if(biome==13.)light*=1.-incomingSnow();
    light*=1.-stratus;
    float fade=smoothstep(-.1-space*.47,.22-space*.55,position.y);
@@ -285,7 +313,7 @@ export class Sky {
    this.stars.frustumCulled=false;this.stars.renderOrder=6;view.misc.add(this.stars);
  }
  bank(route){
-   if(route.vale||route.reef||route.piano||route.rumble||route.maw)return new T.Group();
+   if(route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns)return new T.Group();
    let list=[],rand=rng(route.index*191+366);
    for(let side of [-1,1]){
      const d=side>0?432:0;
@@ -305,8 +333,8 @@ export class Sky {
    return clouds(list,this.cloudMat);
  }
  update(state){
-   this.stars.visible=state.high>.001||(this.stars.material.uniforms.night.value>.11&&this.stars.material.uniforms.biome.value<14&&this.stars.material.uniforms.biome.value!==12);
-   this.belt.visible=state.high<.999&&this.cloudMat.uniforms.biome.value<18;
+   this.stars.visible=state.high>.001||this.stars.material.uniforms.biome.value>=28||(this.stars.material.uniforms.night.value>.11&&this.stars.material.uniforms.biome.value<14&&this.stars.material.uniforms.biome.value!==12);
+   this.belt.visible=state.high<.999&&(this.cloudMat.uniforms.biome.value<18||this.cloudMat.uniforms.biome.value===25);
  }
 }
 

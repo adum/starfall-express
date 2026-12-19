@@ -1,4 +1,7 @@
 import {T,v,axisX,axisY,axisZ,sin,cos,PI,TAU,max,min,lerp,dir,cross,place,clamp,smooth,tint,mod,windowed,mix,blend} from './math.js';
+import {inMoon,inJunction} from './line.js';
+import {atJunction,focus,hail} from './junction/hello.js';
+import {flyby,onApproach} from './moon-plan.js';
 import {pianoInput,shortcuts} from './piano-input.js';
 import {Shape} from './shape.js';
 import {atmosphere} from './weather.js';
@@ -53,6 +56,7 @@ const cabinF=`
    col+=max(0.,f)*(.517*spec+.136*rim*rim)*lamp;
    col=mix(col,hue.rgb*(1.18+.214*night),max(0.,-f));
    col+=hue.rgb*space*vec3(.006,.056,.151);
+   if(biome==26.)col*=mix(vec3(.55,.388,.284),vec3(1.),high);
    gl_FragColor=vec4(col,1.);
  }
 `;
@@ -74,6 +78,7 @@ const windowF=`
    float glint=(1.-smoothstep(.005,.039,abs(t-.381)))+.59*(1.-smoothstep(.01,.032,abs(t-.515)));
    vec3 env=mix(gradientSky(r),vec3(.09,.26,.566),space);
    vec3 c=mix(vec3(.069,.382,.567),env,.48)+.546*glint+vec3(.331,.472,.522)*edge;
+   if(biome==26.)c*=mix(vec3(.31,.266,.24),vec3(1.),high);
    if(biome==12.)c+=cityShine(P,n,v,.62,edge)*(1.-high);
    float roof=smoothstep(.25,.7,abs(n.y));
    float alpha=.074+edge*.366+.213*roof+.178*glint+.14*roof*glint;
@@ -134,7 +139,7 @@ export class Saloon {
    const tex=this.palette=new T.DataTexture(new Float32Array(this.bones.length*12),3,this.bones.length,T.RGBAFormat,T.FloatType);
    tex.magFilter=tex.minFilter=T.NearestFilter;tex.generateMipmaps=false;
    const shade=material({...view.u,pose:{value:tex}},cabinV,cabinF);
-   const m=this.body.mesh(shade,view.misc);
+   const m=this.interior=this.body.mesh(shade,view.misc);
    m.geometry.setAttribute('joint',new T.Float32BufferAttribute(this.joints,1));
    m.frustumCulled=false;m.renderOrder=3;
    this.body=null;this.joints=null;
@@ -144,6 +149,7 @@ export class Saloon {
    return this.guests[id];
  }
  restart(){
+   this.hail=null;
    for(const g of Object.values(this.guests)){
      g.start=g.end=-32;g.pulse=g.weight=0;
    }
@@ -159,6 +165,8 @@ export class Saloon {
        p.setFromMatrixPosition(guest.head.matrixWorld);
        const dot=max(20,guest.radius*view.camera.projectionMatrix.elements[5]*view.h/(2*p.distanceTo(view.camera.position)));
        p.project(view.camera);
+       // A platform camera can be looking away from the Express.
+       if(p.z< -1||p.z>=1)continue;
        const dx=x-(1+p.x)*view.w*.5,dy=y-(1-p.y)*view.h*.5-dot*.103;
        const dist=(dx*dx+dy*dy*.712)/(dot*dot);
        if(dist<best){best=dist;nearest=guest}
@@ -167,27 +175,47 @@ export class Saloon {
      // traveler. The targets only exist while the keeper is in frame.
      if(!nearest&&view.keyboard)nearest=view.keyboard.hit(x,y);
      if(!nearest&&view.keeperTarget){
-       for(const {node,radius,y:offset=0} of view.keeperTarget){
+       // In the Junction several passengers can line up with a much
+       // larger creature across the hall. Prefer a near, centred hit.
+       let rank=Infinity;
+       for(const contact of view.keeperTarget){
+         const {node,radius,y:offset=0}=contact;
          p.set(0,offset,0).applyMatrix4(node.matrixWorld);
-         const r=max(21,radius*view.camera.projectionMatrix.elements[5]*view.h/(2*p.distanceTo(view.camera.position)));
+         const d=p.distanceTo(view.camera.position);
+         const r=max(21,radius*view.camera.projectionMatrix.elements[5]*view.h/(2*d));
          p.project(view.camera);
          const dx=x-(1+p.x)*view.w*.5,dy=y-(1-p.y)*view.h*.5;
-         if(p.z<1&&dx*dx+dy*dy<r*r)return this.guests.friend;
+         const miss=(dx*dx+dy*dy)/(r*r);
+         if(p.z< -1||p.z>=1||miss>=1)continue;
+         if(!contact.voice)return this.guests.friend;
+         const score=d*(.694+.306*miss);
+         if(score>=rank)continue;
+         rank=score;nearest=contact;
+         contact.pan=clamp(p.x,-.87,.87);
+         contact.rise=p.y;
        }
      }
      return nearest;
    };
-   const signal=guest=>{
+   const signal=contact=>{
+     const guest=contact?.voice?this.guests.friend:contact;
      if(!guest||this.time===undefined||document.hidden)return;
      if(guest.pitch!==undefined){this.piano.play(guest);return}
      const t=this.time;
-     if(t-guest.start<.264)return;
+     // The passenger can keep waving while another alien answers.
+     // Copy the ticket number only. Targets are re-used every frame.
+     const call=this.atJunction&&guest===this.guests.friend;
+     if(call){
+       if(this.hail&&t-this.hail.time<.48)return;
+       if(contact===guest&&this.stationVoice)contact=focus(this.stationVoice,view,this.stationPortrait);
+       this.hail=hail(this.hail,t,contact);
+     }else if(t-guest.start<(guest.rearm||.264))return;
      if(guest.end<t+.511)guest.start=t-.37*guest.weight;
      const chime=t>guest.end-.715;
      guest.end=t+2.136;
-     if(chime)audio.greeting(guest.id==='cat');
+     if(call||chime)audio.greeting(guest.id==='cat',contact.voice,contact.pan,this.hail);
    };
-   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the monster in Blackjaw Pass or press W to whistle at it. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
+   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the monster in Blackjaw Pass or press W to whistle at it. Tap Kingsmere Castle or press W for the royal fanfare and a flight of doves. Tap a campfire or press W in The Last Fires to call to the cloaked figures. Tap a solar flare or press W on the Sun to send up two fountains of plasma. Press W or tap an astronaut, rocket, rover or robot on the Moon for a jetpack flyby. Press W to greet Elsewhere Junction or tap a passenger, creature, train or portal for a reply. Tap a washer in The Star Laundry or press W to set the stars loose. Tap a stone face or press W in The Sleeping Court to stir the forest. In Glimmergill Caverns, tap a mushroom person or the fruit in the shrine, or press W to send tiny mushrooms floating up from the water. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
    canvas.setAttribute('aria-keyshortcuts','W C');
    canvas.tabIndex=0;
    canvas.addEventListener('pointermove',e=>{
@@ -197,8 +225,8 @@ export class Saloon {
      if(e.button===0&&(e.isPrimary||view.keyboard))signal(hit(e.clientX,e.clientY));
    },{passive:true});
    addEventListener('keydown',e=>{
-     if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target!==canvas&&e.target!==document.body&&e.target!==audio.button&&!e.target.closest?.('#switcher,#piano'))return;
-     if(document.getElementById('worlds')?.hidden===false)return;
+     if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target!==canvas&&e.target!==document.body&&e.target!==audio.button&&!e.target.closest?.('#switcher,#piano,#station-views'))return;
+     if(document.getElementById('worlds')?.hidden===false||document.getElementById('view-options')?.hidden===false)return;
      const k=e.key.toLowerCase();
      if(k==='c'||k==='w')signal(this.guests[k==='c'?'cat':'friend']);
      if(view.keyboard){
@@ -229,6 +257,12 @@ export class Saloon {
  update(view,stock,state){
    this.piano?.update();
    const t=this.time=state.t;
+   this.atJunction=inJunction(state.world)&&atJunction(state.age);
+   this.stationVoice=state.stationVoice;
+   this.stationPortrait=state.stationPortrait;
+   if(!this.atJunction)this.hail=null;
+   // Let the whole jetpack pass finish before calling the pilot back.
+   this.guests.friend.rearm=inMoon(state.world)&&onApproach(state.age)?flyby:0;
    for(const id in this.guests){
      const g=this.guests[id];
      g.weight=windowed(g.start,g.start+.402,g.end-.51,g.end,t);

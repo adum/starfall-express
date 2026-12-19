@@ -9,7 +9,15 @@ import {reefShift,reefSpeed,reefTurn,reefRise,reefView} from './reef-line.js';
 import {pianoShift,pianoSpeed,pianoTurn,pianoView} from './piano-line.js';
 import {rumbleView,rumbleTurn,rumbleShift,rumbleSpeed} from './rumble-line.js';
 import {mawView,mawTurn,mawShift,mawSpeed} from './maw-line.js';
-import {inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
+import {castleView,castleTurn} from './castle-line.js';
+import {embersTurn,embersView} from './embers-line.js';
+import {sunTurn,sunRise,sunView} from './sun-line.js';
+import {junctionTurn,junctionRise,junctionSpeed,junctionShift,junctionView} from './junction/line.js';
+import {moonTurn,moonRise,moonView} from './moon-line.js';
+import {laundryView} from './laundry/line.js';
+import {cavernTurn,cavernView} from './caverns/line.js';
+import {jungleTurn,jungleView} from './jungle/line.js';
+import {inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
 import {hallTurn,hallShift,hallSpeed,timeInHall} from './meridian-base.js';
 import {capeTurn} from './headlands.js';
 import {gutterTurn,lockShift,lockSpeed,wickView} from './wick-route.js';
@@ -17,7 +25,7 @@ import {inCity,inBlizzard,inAtlantic,inMeridian,inSewer} from './line.js';
 import {winterBend,passShift,passSpeed} from './drifts.js';
 import {subwayTurn,enclosed} from './district.js';
 import {camPhase,stroke} from './motion.js';
-import {airBend,encounter,wormhole,entry,exit} from './starline.js';
+import {airBend,encounter,wormhole,fold,entry,exit} from './starline.js';
 
 // A journey is parameterized by arc length. One leg is 432 m at cruising speed,
 // followed by 768 m of ascent, coasting and braking. The lift profile is symmetric.
@@ -26,6 +34,8 @@ const gain=69;
 function ramp(t){const x=t*.25; return SPEED*t+gain*4*x*x*x*(1-.5*x)}
 export function timeline(t){
  const w=floor(t/SECONDS), sec=t-w*SECONDS;
+
+ const junction=inJunction(w)&&sec<SURFACE;
  const maw=inMaw(w)&&sec<SURFACE;
  const rift=inRumble(w)&&sec<SURFACE;
  const palace=inPiano(w)&&sec<SURFACE;
@@ -37,16 +47,18 @@ export function timeline(t){
  const grotto=sec>5.114&&sec<20.42&&inBlizzard(w);
  const sewer=sec>1&&sec<23&&inSewer(w);
  const concourse=sec>1.711&&sec<13.068&&inMeridian(w);
- const s=sec<24 ? sec*18+(maw?mawShift(sec):rift?rumbleShift(sec):palace?pianoShift(sec):reef?reefShift(sec):vale?valeShift(sec):squall?galeShift(sec):dunes?duneShift(sec):works?worksShift(sec):grotto?passShift(sec):concourse?hallShift(sec):sewer?lockShift(sec):0) : sec<28 ? 432+ramp(sec-24) : sec<32 ? 642+(sec-28)*87 : LEG-ramp(36-sec);
+ const s=sec<24 ? sec*18+(junction?junctionShift(sec):maw?mawShift(sec):rift?rumbleShift(sec):palace?pianoShift(sec):reef?reefShift(sec):vale?valeShift(sec):squall?galeShift(sec):dunes?duneShift(sec):works?worksShift(sec):grotto?passShift(sec):concourse?hallShift(sec):sewer?lockShift(sec):0) : sec<28 ? 432+ramp(sec-24) : sec<32 ? 642+(sec-28)*87 : LEG-ramp(36-sec);
  const k=s>=HALFWAY?1:0;
  const d=s-k*LEG, age=sec-k*SECONDS;
  const boost=windowed(24,28,32,36,sec);
- const tunnel=boost>0&&encounter(w)===wormhole?windowed(entry-143,entry+12,exit-35,exit+71,s):0;
+ const sector=boost>0?encounter(w):-1;
+ const tunnel=sector===wormhole?windowed(entry-143,entry+12,exit-35,exit+71,s):0;
+ const lens=sector===fold?windowed(590,703,935,1042,s):0;
  // Keep the hatches locked between flights. The jets light as the tail
  // breaks the surface and cut out again before the next dive.
- const submerged=inReef(w+k),cam=submerged?stroke:camPhase(sec,w);
- return {world:w+k,flight:w,sec,age,s:d,raw:s,v:maw?mawSpeed(sec):rift?rumbleSpeed(sec):palace?pianoSpeed(sec):reef?reefSpeed(sec):vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,submerged,
-    seal:smooth(.425,5.241,cam),deploy:smooth(.064,1.028,cam),tunnel,
+ const submerged=inReef(w+k),cam=submerged||inSun(w+k)||inMoon(w+k)||inJunction(w+k)?stroke:camPhase(sec,w);
+ return {world:w+k,flight:w,sec,age,s:d,raw:s,v:junction?junctionSpeed(sec):maw?mawSpeed(sec):rift?rumbleSpeed(sec):palace?pianoSpeed(sec):reef?reefSpeed(sec):vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,submerged,
+    seal:smooth(.425,5.241,cam),deploy:smooth(.064,1.028,cam),tunnel,fold:lens,
     fire:submerged?windowed(27.14,27.64,32.16,32.85,sec):windowed(23.25,24.3,32.2,35.85,sec),
     space:submerged?windowed(561,680,950,1062,s):windowed(513,680,950,1110,s),
     high:submerged?windowed(528,626,1008,1106,s):windowed(466,619,1015,1155,s),
@@ -57,6 +69,14 @@ function heading(s,i) {
  let q=floor((s+384)/LEG),d=s-LEG*q,n=i+q;
  let phase=n===0 ? 0 : sin(n*9.41+.44)*9.25+sin(n*5.736);
  let a=sin(d*.02035+phase-.79)*.525+.132*sin(d*.0375-1.62-phase*.3);
+ if(inLaundry(n))a=0;
+ if(inCaverns(n))a=cavernTurn(d);
+ if(inJungle(n))a=jungleTurn(d);
+ if(inJunction(n))a=junctionTurn(d);
+ if(inMoon(n))a=moonTurn(d);
+ if(inSun(n))a=sunTurn(d);
+ if(inEmbers(n))a=embersTurn(d);
+ if(inCastle(n))a=castleTurn(d);
  if(inMaw(n))a=mawTurn(d);
  if(inRumble(n))a=rumbleTurn(d);
  if(inPiano(n))a=pianoTurn(d);
@@ -81,13 +101,14 @@ function pitch(s){
 }
 export class Route {
  constructor(index){
-   this.maw=inMaw(index);this.rumble=inRumble(index);this.piano=inPiano(index);this.reef=inReef(index);
+   this.caverns=inCaverns(index);this.laundry=inLaundry(index);this.jungle=inJungle(index);
+   this.junction=inJunction(index);this.moon=inMoon(index);this.sun=inSun(index);this.embers=inEmbers(index);this.castle=inCastle(index);this.maw=inMaw(index);this.rumble=inRumble(index);this.piano=inPiano(index);this.reef=inReef(index);
    this.index=index;this.vale=inVale(index);this.squall=inSquall(index);this.dunes=inDunes(index);this.works=inWorks(index);this.bella=inBellamar(index);this.city=inCity(index);this.blizzard=inBlizzard(index);this.atlantic=inAtlantic(index);this.station=inMeridian(index);this.sewer=inSewer(index);
    this.points=[];
    const pt=this.points;
    const at=(s,p)=>{
-     const land=this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
-     return place(p,0,this.reef?reefRise(s):this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
+     const land=this.caverns||this.laundry||this.jungle||this.embers||this.castle||this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
+     return place(p,0,this.junction?junctionRise(s):this.moon?moonRise(s):this.sun?sunRise(s):this.reef?reefRise(s):this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
    };
    pt[904]=at(0,v());
    for(let sign of [-1,1]){
@@ -174,6 +195,14 @@ export function follow(camera,route,state,aspect){
    camera.up.lerp(axisY,cape).normalize();
  }
  const coast=route.bella&&bellamarView(camera,target,route,state,aspect,narrow,portrait);
+ const laundry=route.laundry&&laundryView(camera,target,route,state,aspect,narrow,portrait);
+ const cave=route.caverns&&cavernView(camera,target,route,state,aspect,narrow,portrait);
+ const jungle=route.jungle&&jungleView(camera,target,route,state,aspect,narrow,portrait);
+ const junction=route.junction&&junctionView(camera,target,route,state,aspect,narrow);
+ const lunar=route.moon&&moonView(camera,target,route,state,aspect,narrow,portrait);
+ const solar=route.sun&&sunView(camera,target,route,state,aspect,narrow,portrait);
+ const fires=route.embers&&embersView(camera,target,route,state,aspect,narrow,portrait);
+ const castle=route.castle&&castleView(camera,target,route,state,aspect,narrow,portrait);
  const jaws=route.maw&&mawView(camera,target,route,state,aspect,narrow,portrait);
  const rift=route.rumble&&rumbleView(camera,target,route,state,aspect,narrow,portrait);
  const palace=route.piano&&pianoView(camera,target,route,state,aspect,narrow,portrait);
@@ -185,11 +214,20 @@ export function follow(camera,route,state,aspect){
  const drain=route.sewer&&wickView(camera,target,route,state,aspect,narrow,portrait);
  camera.lookAt(target);
  const curve=cross(dir(route.at(s-5),route.at(s+7)),dir(route.at(s+16),route.at(s+28))).y;
- camera.rotateZ(-(.075-.049*cape)*curve+fire*(sin(t*13)+sin(t*33))*.00092);
+ const roll=-(.075-.049*cape)*curve+fire*(sin(t*13)+sin(t*33))*.00092;
+ camera.rotateZ(junction?roll*(1-junction.mixin):roll);
  if(tunnel)camera.rotateZ(tunnel*.148*sin((state.raw-entry)*.026-.643));
  camera.fov=max(52.55+hall*(23.268+.13*narrow)-clock*2.384+2.144*gaze+storm*3.65+smooth(1,.48,aspect)*10-parlor*mix(2.66,5.746,smooth(.826,1.315,aspect)),Math.atan((.326+.115*hall)/aspect)*360/PI)+boost*4.15+state.seal*2.82-door*4.33+1.915*portrait*state.deploy;
  if(cape)camera.fov=mix(camera.fov,max(53.312+5.23*narrow+8*portrait,Math.atan(.486/aspect)*360/PI),cape);
  if(coast)camera.fov=mix(camera.fov,coast.fov,coast.mixin);
+ if(laundry)camera.fov=mix(camera.fov,laundry.fov,laundry.mixin);
+ if(cave)camera.fov=mix(camera.fov,cave.fov,cave.mixin);
+ if(jungle)camera.fov=mix(camera.fov,jungle.fov,jungle.mixin);
+ if(junction)camera.fov=mix(camera.fov,junction.fov,junction.mixin);
+ if(lunar)camera.fov=mix(camera.fov,lunar.fov,lunar.mixin);
+ if(solar)camera.fov=mix(camera.fov,solar.fov,solar.mixin);
+ if(fires)camera.fov=mix(camera.fov,fires.fov,fires.mixin);
+ if(castle)camera.fov=mix(camera.fov,castle.fov,castle.mixin);
  if(jaws){camera.fov=mix(camera.fov,jaws.fov,jaws.mixin);camera.rotateZ(jaws.roll)}
  if(rift)camera.fov=mix(camera.fov,rift.fov,rift.mixin);
  if(palace)camera.fov=mix(camera.fov,palace.fov,palace.mixin);
