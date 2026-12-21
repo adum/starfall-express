@@ -14,8 +14,12 @@ const paths=[
  [3,5,0,1,2,4],
  [0,5,2,4,3,1]
 ];
-export const city=12,blizzard=13,atlantic=14,meridian=15,sewer=16,ironworks=17,lodestar=18,thunderbell=19,voxel=20,seafloor=21,piano=22,rumble=23,maw=24,castle=25,embers=26,sun=27,moon=28,junction=29,laundry=30,jungle=31,caverns=32;
-export const circuit=caverns+1;
+export const city=12,blizzard=13,atlantic=14,meridian=15,sewer=16,ironworks=17,lodestar=18,thunderbell=19,voxel=20,seafloor=21,piano=22,rumble=23,maw=24,castle=25,embers=26,sun=27,moon=28,junction=29,laundry=30,jungle=31,caverns=32,oilfield=33,library=34,magitech=35,mountain=36;
+export const circuit=mountain+1;
+export const inMountain=n=>n>0&&mod(n,circuit)===mountain;
+export const inMagitech=n=>n>0&&mod(n,circuit)===magitech;
+export const inLibrary=n=>n>0&&mod(n,circuit)===library;
+export const inOilfield=n=>n>0&&mod(n,circuit)===oilfield;
 export const inCaverns=n=>n>0&&mod(n,circuit)===caverns;
 export const inJungle=n=>n>0&&mod(n,circuit)===jungle;
 export const inLaundry=n=>n>0&&mod(n,circuit)===laundry;

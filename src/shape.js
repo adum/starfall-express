@@ -209,3 +209,61 @@ export class Instances {
    this.items.clear();
  }
 }
+
+// A single draw per moving part. Build local poses with the same transform
+// storage, then write just the occupied slots to each instance buffer.
+export class Company{
+ constructor(land){
+   this.land=land;this.meshes=[];
+   this.callbacks=[];
+   this.object=new T.Object3D();
+ }
+ piece(model,capacity=1,mirror=true){
+   const shape=typeof model==='function'?model():model;
+   const g=shape.isBufferGeometry?shape:shape.geometry();
+   const mesh=new T.InstancedMesh(g,this.land.view.surface,capacity);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   mesh.frustumCulled=false;mesh.userData.mobile=true;
+   mesh.count=0;
+   mesh.select=(_f,_eye,_far,pass)=>{
+     mesh.visible=mesh.count>0&&pass!=='bake'&&(mirror||pass==='eye');
+   };
+   this.land.ground.add(mesh);
+   this.meshes.push(mesh);
+   return mesh;
+ }
+ pose(p,yaw=0,k=1,x=0,z=0,parent=null){
+   const o=this.object;
+   o.position.copy(p);
+   o.rotation.set(x,yaw,z,'YXZ');
+   if(typeof k==='number')o.scale.setScalar(k);
+   else o.scale.copy(k);
+   o.updateMatrix();
+   return parent?o.matrix.premultiply(parent):o.matrix;
+ }
+ put(piece,matrix){
+   if(piece.count>=piece.instanceMatrix.count)throw Error('Moving instance capacity exceeded');
+   piece.setMatrixAt(piece.count++,matrix);
+ }
+ stamp(piece,parent,p,yaw=0,k=1,x=0,z=0){
+   this.put(piece,this.pose(p,yaw,k,x,z,parent));
+ }
+ span(piece,parent,a,b,r=1){
+   const o=this.object;
+   o.position.copy(a);
+   o.scale.set(r,r,a.distanceTo(b));
+   o.quaternion.setFromUnitVectors(axisZ,dir(a,b));
+   o.updateMatrix();
+   this.put(piece,parent?o.matrix.premultiply(parent):o.matrix);
+ }
+ update(state){
+   for(const mesh of this.meshes)mesh.count=0;
+   for(const draw of this.callbacks)draw(state);
+   for(const mesh of this.meshes){
+     if(!mesh.count)continue;
+     mesh.instanceMatrix.clearUpdateRanges();
+     mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);
+     mesh.instanceMatrix.needsUpdate=true;
+   }
+ }
+}

@@ -1,4 +1,5 @@
-import {Company,sightlines,site,azure,mint,amethyst} from './caverns/kit.js';
+import {Company} from './shape.js';
+import {sightlines,site,azure,mint,amethyst} from './caverns/kit.js';
 import {convoys} from './caverns/cues.js';
 import {cartKit,crossing,courier} from './caverns/carts.js';
 import {procession} from './caverns/procession.js';

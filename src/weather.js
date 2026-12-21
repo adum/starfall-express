@@ -3,7 +3,7 @@ import {dusk,twinOrbit} from './lodestar-light.js';
 import {level} from './dune-line.js';
 import {worksFog} from './works-light.js';
 import {sewerFog} from './wick-light.js';
-import {T,v,rgb,cos,sin,clamp,smooth,mix,lerp,PI,rng,noiseTile} from './math.js';
+import {T,v,rgb,cos,sin,clamp,smooth,windowed,mix,lerp,PI,rng,noiseTile} from './math.js';
 import {stationFog} from './meridian-light.js';
 import {tide} from './headlands.js';
 import {biomeAt,circuit} from './line.js';
@@ -18,6 +18,10 @@ import {mawFog} from './maw-light.js';
 import {rumbleFog} from './rumble-light.js';
 import {pianoFog} from './piano-light.js';
 import {reefWater,reefFog} from './reef-light.js';
+import {mountainFog,alpineSun} from './mountain/light.js';
+import {engineFog} from './magitech/light.js';
+import {inkFog,libraryCloud} from './library/light.js';
+import {basinFog,derrickSun} from './oilfield/light.js';
 import {caveFog,lamps} from './caverns/light.js';
 import {jungleFog} from './jungle/light.js';
 import {stratusShader} from './stratus.js';
@@ -163,7 +167,23 @@ export const worlds=[
  {name:'Glimmergill Caverns',id:'caverns',water:-1.85,
   zenith:0x050515,sky:0x10243e,horizon:0x1d4255,haze:0x112837,cloudLow:0x173644,cloudHigh:0x4996a7,
   ambient:0x56698c,direct:0xffd5a3,sun:0x92ecff,sunYaw:-.46,sunY:.43,night:1,
-  planetA:0x07716f,planetB:0xe58261,orb:[0,0,.01,0],rings:0,deep:0x030c17,shallows:0x123843,foam:0x86fff2}
+  planetA:0x07716f,planetB:0xe58261,orb:[0,0,.01,0],rings:0,deep:0x030c17,shallows:0x123843,foam:0x86fff2},
+ {name:'Redrock Oilfield',id:'oilfield',water:-35,
+  zenith:0x293458,sky:0x7370a1,horizon:0xffc266,haze:0xdb8071,cloudLow:0x93485d,cloudHigh:0xffcb87,
+  ambient:0xc2a4aa,direct:0xffba6a,sun:0xffeb92,sunYaw:-.291,sunY:.207,night:.37,
+  planetA:0xdc7443,planetB:0x844047,orb:[.37,.46,.065,.31],rings:0,deep:0x663747,shallows:0xdb7c49,foam:0xffdf9e},
+ {name:'The Infinite Library',id:'library',water:-64,
+  zenith:0x0c0d36,sky:0x343073,horizon:0xd2766c,haze:0x704472,cloudLow:0x393453,cloudHigh:0xffd0ae,
+  ambient:0xac94bb,direct:0xffce77,sun:0xffeaad,sunYaw:-.27,sunY:.39,night:.91,
+  planetA:0x1e2a5b,planetB:0xe8815d,orb:[.39,.42,.062,.45],rings:.47,deep:0x1f1c42,shallows:0xa0584e,foam:0xfcc265},
+ {name:'The Mural Engine',id:'magitech',water:-90,
+  zenith:0x140e37,sky:0x252168,horizon:0xf0719c,haze:0x4a407a,cloudLow:0x153266,cloudHigh:0xffb378,
+  ambient:0xb9c4dd,direct:0xffce92,sun:0xffea99,sunYaw:.29,sunY:.39,night:.82,
+  planetA:0x13cce7,planetB:0x3b3581,orb:[.44,.39,.092,-.54],rings:.71,deep:0x090d32,shallows:0x007383,foam:0xdbfffd},
+ {name:'Mount Larkspur',id:'mountain',water:-31,
+  zenith:0x0c4087,sky:0x369edf,horizon:0xffe5c0,haze:0x9bc9e5,cloudLow:0x8fa9d5,cloudHigh:0xfff6e2,
+  ambient:0xa3b4cf,direct:0xffe1ac,sun:0xffedbb,sunYaw:2.12,sunY:.79,night:.035,
+  planetA:0x1c4d89,planetB:0xfff1d6,orb:[-.56,.59,.08,-.49],rings:.12,deep:0x065175,shallows:0x28c2b5,foam:0xe3ffee}
 ];
 const space={
  zenith:0x060824,sky:0x141042,horizon:0x3c2b70,haze:0x463c7c,ambient:0x767dce,direct:0xffc6ac,
@@ -232,7 +252,16 @@ const lateSkies=[
  {sky:0xf1b77e,horizon:0xffdfa0,zenith:0x5a88a0,haze:0xc0ae90,cloudHigh:0xffe8b3,
   ambient:0x9c999f,direct:0xffc06b,sun:0xffd289,sunY:.26,deep:0x103e3d,shallows:0x84986c},
  {haze:0x271b42,cloudLow:0x382148,cloudHigh:0x7b83bf,ambient:0x746184,direct:0xffb797,
-  planetA:0x2b3474,planetB:0xed7871,deep:0x0f0a21,shallows:0x24455c}
+  planetA:0x2b3474,planetB:0xed7871,deep:0x0f0a21,shallows:0x24455c},
+ {zenith:0x212350,sky:0x52628e,horizon:0xff9160,haze:0xbd7473,cloudLow:0x704358,cloudHigh:0xffb768,
+  ambient:0xa998c1,direct:0xff9157,sun:0xffd581,night:.65,sunYaw:.32,sunY:.15},
+ {zenith:0x130736,sky:0x203c70,horizon:0x76aeaf,haze:0x42658e,cloudHigh:0xe3c5ff,
+  ambient:0x9a86c7,direct:0xffb46d,planetA:0x3c2161,planetB:0x6dc9d3,orb:[-.47,.32,.072,-.51]},
+ {zenith:0x180f33,sky:0x154568,horizon:0xff9956,haze:0x304659,cloudLow:0x1e656b,cloudHigh:0xff6764,
+  ambient:0xa3c9f2,direct:0xffbe6e,planetA:0xffd14e,planetB:0x612d69,orb:[-.32,.26,.093,.52]},
+ {zenith:0x202860,sky:0x825e9d,horizon:0xffbd79,haze:0xc89eb3,cloudLow:0x957091,cloudHigh:0xffd7a6,
+  ambient:0xa292bf,direct:0xffa15f,sun:0xffd877,sunYaw:-.89,sunY:.217,night:.34,
+  deep:0x1f4072,shallows:0x39a9a3,planetB:0xfdd29c}
 ].map((over,i)=>({...worlds[i],...over}));
 export function planetFor(i){
  return (Math.floor(i/circuit)%2===0?worlds:lateSkies)[biomeAt(i)];
@@ -267,7 +296,7 @@ export async function makeUniforms(){
    solar:value(new T.Vector4()),flare:value(new T.Vector3()),boilLight:value(new T.Vector4(0,0,0,0)),
    junction:value(new T.Vector4()),
    earthMap:value(null),lunar:value(new T.Vector2()),engineLight:value(new T.Vector4()),
-   vigil:value(new T.Vector4()),lamps:value(Array.from({length:lamps},()=>new T.Vector4())),
+   dynamo:value(new T.Vector4()),folio:value(new T.Vector4()),oil:value(new T.Vector4()),vigil:value(new T.Vector4()),lamps:value(Array.from({length:lamps},()=>new T.Vector4())),
    lampTint:value(Array.from({length:lamps},()=>v())),
    ashes:value(new T.Vector4()),hearths:value(Array.from({length:fireCount},()=>new T.Vector4())),
    hems:value(Array.from({length:fireCount*perFire},()=>new T.Vector4())),
@@ -331,6 +360,7 @@ export function setWeather(u,state,camera){
  u.eye.value.copy(camera.position);
  u.sunDir.value.set(sin(w.sunYaw),w.sunY,-cos(w.sunYaw)).normalize();
  u.lightDir.value.set(.65+air*.27,.84-air*.35,.33-air*.71).normalize();
+ if(u.biome.value===33)u.lightDir.value.lerp(derrickSun(world),1-state.high).normalize();
  if(u.biome.value===29)u.lightDir.value.lerp(junctionSun(world),1-state.high).normalize();
  if(u.biome.value===28)u.lightDir.value.lerp(lunarSun(world),1-state.high).normalize();
  if(u.biome.value===25)u.lightDir.value.lerp(v(.36,.86,.72).normalize(),1-state.high).normalize();
@@ -344,7 +374,22 @@ export function setWeather(u,state,camera){
  }
  if(u.biome.value===18)twinOrbit(u,state);
  u.mist.value=(1-smooth(0,41,Math.abs(h-64)))*(.64+.2*smooth(650,950,state.raw));
+ if(u.biome.value===36){
+   u.lightDir.value.lerp(alpineSun(world),1-state.high).normalize();
+   u.mist.value=0;
+   u.stratus.value=smooth(-4.54,-4.08,state.age)*smooth(-3.29,-3.94,state.age);
+ }
+ if(u.biome.value===35){
+   u.mist.value=0;
+   u.dynamo.value.set(state.age,s,Math.floor(world/circuit)%2,
+     windowed(0,.38,1.15,2.64,state.wave??Infinity));
+ }
  if(u.biome.value===30)u.mist.value=u.stratus.value=0;
+ if(u.biome.value===34){
+   u.mist.value=0;
+   u.stratus.value=libraryCloud(state.age);
+ }
+ if(u.biome.value===33)u.mist.value*=smooth(-2.51,-3.49,state.age)+smooth(24.7,26.6,state.age);
  if(u.biome.value===32)u.mist.value=0;
  if(u.biome.value===29){
    u.mist.value=u.stratus.value=0;
@@ -370,7 +415,7 @@ export const atmosphere=`
  uniform float sector,passTime,cosmicSeed,port,tunnel;
  uniform vec4 pearl,maw,ashes,solar,boilLight,engineLight;
  uniform vec2 lunar;
- uniform vec4 junction;
+ uniform vec4 junction,folio,dynamo;
  uniform vec3 voidInk,veilA,veilB,cold,hot;
  uniform float now,night,space,high,altitude,sea,phase,biome,mirrorPass,mist,stratus;
  #ifdef ON_LAND
@@ -521,9 +566,13 @@ export const atmosphere=`
    ${junctionFog}
    ${jungleFog}
    ${caveFog}
+   ${basinFog}
+   ${inkFog}
+   ${engineFog}
+ ${mountainFog}
    float layer=1.-exp(-d*mist*.015);
    float down=1.-smoothstep(-12.,170.,p.y);
-   float rise=biome==29.||biome==32.?0.:down*smoothstep(50.,143.,altitude);
+   float rise=biome==29.||biome==32.||biome==34.||biome==35.||biome==36.?0.:down*smoothstep(50.,143.,altitude);
    amount=mix(amount,1.,sat(layer+rise));
    fog=mix(fog,cloudHigh,.84*max(mist,rise));
    vec3 result=mix(light,fog,amount);
@@ -534,7 +583,7 @@ export const atmosphere=`
      result=mix(result,cloudFront(vEye/d),incomingSnow()*smoothstep(23.,54.,d));
    }
    if(stratus>0.){
-     float veil=smoothstep(37.,69.,d);
+     float veil=biome==34.||biome==35.?smoothstep(29.,48.,d):smoothstep(37.,69.,d);
      #ifdef ROCK
        // The cave mouth wraps right around the coaches. Let it emerge
        // through the descending vapour without covering the nearer train.

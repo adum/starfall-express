@@ -67,6 +67,10 @@ const steam=`
    float light=sat(.57+.26*(p.y-p.x)+.53*(a.r-.5));
    vec3 c=mix(cloudLow,cloudHigh,light);
    c=mix(c,dye.rgb,.21+.47*light);
+   if(biome==33.&&high<.99&&seed>2.){
+     c=dye.rgb*(.695+.498*light);
+     alpha*=.66+.56*texture2D(grain,st*2.69).a;
+   }
    if(biome==28.&&high<.99){
      float grit=texture2D(grain,st*2.38).a;
      c=dye.rgb*(.65+.61*light);
@@ -159,6 +163,9 @@ export class Atmospherics {
        if(route.castle)alpha*=.36;
        if(route.jungle)alpha*=.28;
        if(route.caverns)alpha*=.17;
+       if(route.library||route.magitech)alpha*=.13;
+       if(route.mountain)alpha*=.5;
+       if(route.oilfield)alpha*=.28;
        if(route.maw)alpha*=.46*smooth(11.73,10.58,age-a);
        if(route.rumble)alpha*=.25;
        if(route.piano)alpha*=.3-.21*windowed(7.4,9.5,15.3,16.4,age);

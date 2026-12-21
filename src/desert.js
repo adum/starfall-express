@@ -30,7 +30,7 @@ function mesa(i,hoodoo=false){
  b.cap(prev,0xf7a14b);
  return b;
 }
-function cactus(i){
+export function cactus(i){
  const b=new Shape(),r=rng(74*i+81),H=r(3.19,6.744),c=[0x56aa77,0x24877b,0x429363,0x7f9f3a][i%4];
  let R=H*.071;
  b.cyl(v(0,H*.5-.1),R*1.016,H+.21,c,10,0,R*.931,false);

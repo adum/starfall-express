@@ -1,4 +1,9 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
+import {alpineClouds} from './mountain/air.js';
+import {mountainSky,lakeLayer} from './mountain/light.js';
+import {engineSky} from './magitech/light.js';
+import {inkSky} from './library/light.js';
+import {basinSky} from './oilfield/light.js';
 import {emberSky} from './embers-light.js';
 import {midnight} from './laundry/stage.js';
 import {jungleSky} from './jungle/light.js';
@@ -89,6 +94,10 @@ const skyFrag=`
  ${lunarSky}
  ${junctionSky}
  ${jungleSky}
+ ${basinSky}
+ ${inkSky}
+ ${engineSky}
+ ${mountainSky}
  ${midnight}
  ${binarySky}
  void main(){
@@ -109,6 +118,10 @@ const skyFrag=`
    }
    if(biome==30.)col=rooftopSky(d);
    else if(biome==31.)col=monsoon(d);
+   else if(biome==36.)col=alpineSky(d);
+   else if(biome==35.)col=engineSky(d);
+   else if(biome==34.)col=librarySky(d);
+   else if(biome==33.)col=redrockSky(d);
    else if(biome==32.)col=vec3(.019,.034,.076);
    else if(biome==29.)col=switchyard(d);
    else if(biome==28.)col=seleneSky(d);
@@ -185,9 +198,23 @@ const cloudVert=`
    bool nearCloud=info.z>=8.;
    if(nearCloud){
      center=origin-cameraPosition;
+     if(biome==36.){
+       float swap=sign(sin(origin.x*7.31+origin.y*.76));
+       rt*=swap;
+       up*=.674+.187*sin(origin.z*2.27);
+       center.x+=info.x*.079*sin(now*.143+origin.z*.115);
+       center.z+=info.x*.068*cos(now*.121+origin.x*.042);
+     }
      rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
      up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
      opacity=smoothstep(2.,14.,length(center))*(1.-smoothstep(108.,300.,length(center)))*(1.-space*.92);
+     if(biome==36.){
+       float height=smoothstep(19.,96.,altitude);
+       float depth=-(mat3(viewMatrix)*center).z;
+       opacity=smoothstep(25.,84.,depth)*(1.-smoothstep(297.,414.,depth));
+       opacity*=mix(.416,.862,height)*(1.-smoothstep(.1,.89,high));
+       if(info.x<41.)opacity*=.43;
+     }
      if(biome==12.)opacity*=.53;
      if(biome==14.)opacity*=.799;
      // A wide patch can cover the lens even when its centre is far to one
@@ -263,7 +290,7 @@ const starVert=`
      orbitMask=clearSky(flyDir,flyData.x)*clearSky(moonDir,moonData.x)*smoothstep(limb,limb+.018,pos.y);
    }
    float light=max(space,night*(1.-high)*.84)*mix(skyMask,orbitMask,space);
-   if(biome==30.||biome==32.)light*=space;
+   if(biome==30.||biome==32.||biome==33.||biome==34.||biome==35.||biome==36.)light*=space;
    if(biome==13.)light*=1.-incomingSnow();
    light*=1.-stratus;
    float fade=smoothstep(-.1-space*.47,.22-space*.55,position.y);
@@ -287,6 +314,7 @@ export class Sky {
    view.horizon=material(u,skyVert,skyFrag,{depthWrite:false});
    const sky=new T.Mesh(new T.PlaneGeometry(2,2),view.horizon);
    sky.frustumCulled=false;sky.renderOrder=5;
+   sky.layers.enable(lakeLayer);
    view.misc.add(sky);
    const cm=this.cloudMat=material(u,cloudVert,cloudFrag,{transparent:true,depthWrite:false,forceSinglePass:true});
    let rand=rng(324),list=[];
@@ -313,7 +341,12 @@ export class Sky {
    this.stars.frustumCulled=false;this.stars.renderOrder=6;view.misc.add(this.stars);
  }
  bank(route){
-   if(route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns)return new T.Group();
+   if(route.mountain){
+     const cloud=clouds(alpineClouds(route.index),this.cloudMat);
+     cloud.layers.enable(lakeLayer);
+     return cloud;
+   }
+   if(route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns||route.oilfield||route.library||route.magitech)return new T.Group();
    let list=[],rand=rng(route.index*191+366);
    for(let side of [-1,1]){
      const d=side>0?432:0;

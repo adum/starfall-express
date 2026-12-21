@@ -1,4 +1,4 @@
-import {T,v,axisZ,place,turn,lerp,dir,TAU,atan2,sin,cos,max,min} from '../math.js';
+import {v,place,turn,lerp,TAU,atan2,sin,cos,max,min} from '../math.js';
 import {Shape} from '../shape.js';
 
 export const oak=0x804d32,cedar=0xb77947,hawser=0xd59a51,iron=0x445064,brass=0xe7a343;
@@ -50,64 +50,6 @@ export function sagPoint(a,d,h,t){
  const p=lerp(a,d,t);
  p.y-=4*t*(1-t)*h;
  return p;
-}
-
-// A single draw per part for all moving figures, including articulate
-// hands, hand tools and the carts. Reuse the same matrix storage per pose.
-export class Company{
- constructor(land){
-   this.land=land;this.meshes=[];
-   this.callbacks=[];
-   this.object=new T.Object3D();
- }
- piece(model,capacity=1,mirror=true){
-   const shape=typeof model==='function'?model():model;
-   const g=shape.isBufferGeometry?shape:shape.geometry();
-   const mesh=new T.InstancedMesh(g,this.land.view.surface,capacity);
-   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-   mesh.frustumCulled=false;mesh.userData.mobile=true;
-   mesh.count=0;
-   mesh.select=(_f,_eye,_far,pass)=>{
-     mesh.visible=mesh.count>0&&pass!=='bake'&&(mirror||pass==='eye');
-   };
-   this.land.ground.add(mesh);
-   this.meshes.push(mesh);
-   return mesh;
- }
- pose(p,yaw=0,k=1,x=0,z=0,parent=null){
-   const o=this.object;
-   o.position.copy(p);
-   o.rotation.set(x,yaw,z,'YXZ');
-   if(typeof k==='number')o.scale.setScalar(k);
-   else o.scale.copy(k);
-   o.updateMatrix();
-   return parent?o.matrix.premultiply(parent):o.matrix;
- }
- put(piece,matrix){
-   if(piece.count>=piece.instanceMatrix.count)throw Error('Cavern instance capacity exceeded');
-   piece.setMatrixAt(piece.count++,matrix);
- }
- stamp(piece,parent,p,yaw=0,k=1,x=0,z=0){
-   this.put(piece,this.pose(p,yaw,k,x,z,parent));
- }
- span(piece,parent,a,b,r=1){
-   const o=this.object;
-   o.position.copy(a);
-   o.scale.set(r,r,a.distanceTo(b));
-   o.quaternion.setFromUnitVectors(axisZ,dir(a,b));
-   o.updateMatrix();
-   this.put(piece,parent?o.matrix.premultiply(parent):o.matrix);
- }
- update(state){
-   for(const mesh of this.meshes)mesh.count=0;
-   for(const draw of this.callbacks)draw(state);
-   for(const mesh of this.meshes){
-     if(!mesh.count)continue;
-     mesh.instanceMatrix.clearUpdateRanges();
-     mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);
-     mesh.instanceMatrix.needsUpdate=true;
-   }
- }
 }
 
 // Most reflected light comes from the first few piers. Don't redraw

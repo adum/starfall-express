@@ -1,6 +1,6 @@
 # Starfall Express
 
-An endless 3D railway for Traindream. A scarlet train crosses thirty-three procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, race through the alien armies of Rumble Rift and escape the jaws of Blackjaw Pass. Pass a castle under siege in the English countryside, follow the last campfires through a ruined city and ride under arches of plasma on the Sun. Watch the next rocket land at Moonbase Selene, then meet the travelers of Elsewhere Junction. Cross the moonlit roofs of The Star Laundry and follow a flooded causeway into The Sleeping Court. Then go underground to meet the mushroom folk of Glimmergill Caverns.
+An endless 3D railway for Traindream. A scarlet train crosses thirty-seven procedural worlds, seals its carriages under glass and takes off for the stars. Ride past Bellamar’s sea cliffs, the moving iron spires of Lodestar Dunes, the floating bell towers of Thunderbell Isles and the stepped waterfalls of Voxel Vale. Dive to the seafloor at Pearl Reef, play the keys in Piano Palace, race through the alien armies of Rumble Rift and escape the jaws of Blackjaw Pass. Pass a castle under siege in the English countryside, follow the last campfires through a ruined city and ride under arches of plasma on the Sun. Watch the next rocket land at Moonbase Selene, then meet the travelers of Elsewhere Junction. Cross the moonlit roofs of The Star Laundry and follow a flooded causeway into The Sleeping Court. Meet the mushroom folk of Glimmergill Caverns, then ride through the pumpjacks and flares of Redrock Oilfield. At The Infinite Library, follow a paper dragon out of a storybook. In The Mural Engine, watch a painted koi peel away from the wall and swim alongside the train. Wind twice around Mount Larkspur on a rack railway that climbs from a lakeside village to a snowy observatory.
 
 ![Starfall Express on the coast of Bellamar](starfall-express/assets/wide.jpg)
 
@@ -12,12 +12,48 @@ Serve the [starfall-express](./starfall-express/) folder with any static HTTP se
 python -m http.server 8000 --bind 127.0.0.1 --directory starfall-express
 ```
 
-Open [the railway](http://127.0.0.1:8000/), [Glimmergill Caverns](http://127.0.0.1:8000/?world=caverns), [The Sleeping Court](http://127.0.0.1:8000/?world=jungle), [The Star Laundry](http://127.0.0.1:8000/?world=laundry), [Elsewhere Junction](http://127.0.0.1:8000/?world=junction), [Moonbase Selene](http://127.0.0.1:8000/?world=moon), [The Sun](http://127.0.0.1:8000/?world=sun), [The Last Fires](http://127.0.0.1:8000/?world=embers), [Kingsmere Castle](http://127.0.0.1:8000/?world=castle), [Blackjaw Pass](http://127.0.0.1:8000/?world=maw), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
+Open [the railway](http://127.0.0.1:8000/), [Mount Larkspur](http://127.0.0.1:8000/?world=mountain), [The Mural Engine](http://127.0.0.1:8000/?world=magitech), [The Infinite Library](http://127.0.0.1:8000/?world=library), [Redrock Oilfield](http://127.0.0.1:8000/?world=oilfield), [Glimmergill Caverns](http://127.0.0.1:8000/?world=caverns), [The Sleeping Court](http://127.0.0.1:8000/?world=jungle), [The Star Laundry](http://127.0.0.1:8000/?world=laundry), [Elsewhere Junction](http://127.0.0.1:8000/?world=junction), [Moonbase Selene](http://127.0.0.1:8000/?world=moon), [The Sun](http://127.0.0.1:8000/?world=sun), [The Last Fires](http://127.0.0.1:8000/?world=embers), [Kingsmere Castle](http://127.0.0.1:8000/?world=castle), [Blackjaw Pass](http://127.0.0.1:8000/?world=maw), [Rumble Rift](http://127.0.0.1:8000/?world=rumble), [Piano Palace](http://127.0.0.1:8000/?world=piano), [Pearl Reef](http://127.0.0.1:8000/?world=seafloor), [Voxel Vale](http://127.0.0.1:8000/?world=voxel) or [Thunderbell Isles](http://127.0.0.1:8000/?world=thunderbell).
 
 - Select **Sound** to hear the score, the wheels and the weather.
 - Use the world picker in the lower left to jump between stops.
 - Press **W** or tap the rear passenger to wave. Watch for replies from the locals.
 - Press **C** or tap the cat to greet it.
+
+## Mount Larkspur
+
+Follow the toothed rail up past the village clock and the first red trestle. Look for the waterfall again on the second turn. The bridge you crossed is now more than fifty metres below you.
+
+Cable cars pass overhead on their way up from the lake. Eagles ride the updraft beside the train. At the snow line, watch the brass telescope turn and the hikers wave beside the summit flag. The next visit catches the mountain at sunset.
+
+Press **W** or tap an eagle, a hiker, a cable car or the observatory. With **Sound** on, listen for the horn echoing back from the opposite slope.
+
+![The train high above its first loop at the second waterfall crossing](starfall-express/assets/mountain.webp)
+
+## The Mural Engine
+
+Watch the gold edge of the first painting. The corner curls up, a crowned koi slips free, and a fish-shaped outline stays behind. A quill draws a star chart across the opposite wall as you race a clockwork hare, an octopus magician, a jeweled bird, a three-tailed fox and a miniature airship.
+
+Tap a painting or a flying companion to wave. Press **W** to greet the newest arrival. With **Sound** on, listen for the tick of the hare’s watch, the jeweled bird’s double chirp and the airship’s horn.
+
+At the last pair of murals, two dragons uncoil and follow the train into the sky. On the next lap the fox leads, the paintings switch sides and the light changes.
+
+![A gold koi and a clockwork hare racing the train under the arches of The Mural Engine](starfall-express/assets/magitech.webp)
+
+## The Infinite Library
+
+Follow the flying books past mouse couriers on rolling ladders. Spiral staircases made of dictionaries wind up four floors of gilded books. Look through the side arches for reading nooks with tea and banker’s lamps. In the firelit reading room, foxes, rabbits, owls and cats look up as you pass.
+
+Watch a solar system spin out of a star atlas, a castle unfold, and a paper dragon curl over the carriages. The owl at the last bridge turns the page to reveal a story about your train. On the next lap, the glass changes color and the readers trade seats. Press **W** or tap a reader or exhibit to call a flock of books and hear a musical reply.
+
+![A fox and an owl reading at desks under chandeliers](starfall-express/assets/library.webp)
+
+## Redrock Oilfield
+
+Descend into a sandstone basin at sunset. An oil tanker rattles down the dirt road as pumpjacks rock beside the tracks. Look for the loading crews rolling drums, a welder tracing a seam and a crane lowering a pallet. Past the tank farm, watch the derrick on the left as the train rolls under the Redrock sign.
+
+Tap a worker or press **W** to wave. The crews wave back and the flare stacks roar. Try it as the red tanker approaches to make the driver flash the headlights. Turn on **Sound** for the truck horn, slide guitar, harmonica and the rush of the oil well.
+
+![Workers rolling a drum under a pumpjack at sunset](starfall-express/assets/oilfield.webp)
 
 ## Glimmergill Caverns
 
@@ -162,7 +198,7 @@ npm test
 npm start
 ```
 
-The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check gallery assets and both timetables, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court and Glimmergill Caverns. They also cover the underwater wildlife and pearl greeting, the piano score and keys, the airborne armies and crowd wave, clearance between the jaws and the moving shield, the siege trajectories and sound cues, the campfires and hooded figures, the solar eruptions, bursting boils and plasma fountains, the Moon’s landings, construction, traffic and jetpack greeting, the visiting trains and passenger greetings at the Junction, the illustrated characters and sound effects in The Star Laundry, the carved gates and wildlife in The Sleeping Court, the cavern clearances, work rhythms, offerings and spore greetings, and the track, camera and music through orbital crossings.
+The local server listens at [127.0.0.1:8000](http://127.0.0.1:8000/). Edit [src/](src/) and rebuild to update the bundles. The tests compare the committed bundles and Three.js license with a clean build, check gallery assets and both timetables, and verify camera framing in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine and Mount Larkspur. They also cover the underwater wildlife and pearl greeting, the piano score and keys, the airborne armies and crowd wave, clearance between the jaws and the moving shield, the siege trajectories and sound cues, the campfires and hooded figures, the solar eruptions, bursting boils and plasma fountains, the Moon’s landings, construction, traffic and jetpack greeting, the visiting trains and passenger greetings at the Junction, the illustrated characters and sound effects in The Star Laundry, the carved gates and wildlife in The Sleeping Court, the cavern clearances, work rhythms, offerings and spore greetings, the pump and hoist cycles, oil spray, clearances and musical cues at Redrock, the library’s gates, displays, readers and flying books, the mural prints, folding motion and escorts, the mountain line’s two turns, grade and cable cars, and the track, camera and music through orbital crossings.
 
 [boot.js](src/boot.js) starts the ride, [journey.js](src/journey.js) manages the active and incoming worlds, and [landscape.js](src/landscape.js) selects the generators. The railway, camera and orbital transitions share the timeline in [track.js](src/track.js).
 

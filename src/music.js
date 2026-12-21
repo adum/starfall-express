@@ -1,9 +1,13 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns,inOilfield,oilfield,inLibrary,library,inMagitech,magitech,inMountain,mountain,circuit} from './line.js';
 import {atJunction} from './junction/hello.js';
 import {junctionReply} from './junction/replies.js';
 import {laundryScore,laundryReply} from './laundry/score.js';
+import {mountainScore,mountainReply,fallsLevel} from './mountain/score.js';
+import {muralScore,muralReply} from './magitech/score.js';
+import {libraryScore,libraryReply} from './library/score.js';
+import {oilScore,fieldReply} from './oilfield/score.js';
 import {cavernScore,cavernReply} from './caverns/score.js';
 import {jungleScore,jungleReply} from './jungle/score.js';
 import {junctionScore} from './junction/score.js';
@@ -74,7 +78,11 @@ const chart=[
  [3,0,4,6,2,5,3,4,7,6],
  [0,3,4,6,2,5,3,7,4,6],
  [7,4,2,3,4,7,2,6,3,7],
- [4,2,7,5,4,2,4,3,7,6]
+ [4,2,7,5,4,2,4,3,7,6],
+ [0,0,3,0,3,3,0,2,1,6],
+ [0,3,2,1,4,2,3,7,0,6],
+ [2,3,0,5,4,2,3,6,7,0],
+ [0,3,7,1,2,4,3,0,6,7]
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -1277,7 +1285,8 @@ export class Soundtrack {
  // Two filtered streams follow the listener past the actual ledges.
  // Their sources fade out and stop when the scenery leaves the stage.
  waterfallSound({s,high,world},t,inside){
-   const active=inVale(world)&&high<.991;
+   const alpine=inMountain(world);
+   const active=(alpine||inVale(world))&&high<.991;
    if(!active){
      if(this.brooks){
        for(const layer of this.brooks){
@@ -1299,8 +1308,8 @@ export class Soundtrack {
        return {gain:bus.gain,rumble,hiss,low};
      });
    }
-   const level=[0,0];
-   for(const [x,d,h,width] of spills){
+   const level=alpine?fallsLevel(s):[0,0];
+   if(!alpine)for(const [x,d,h,width] of spills){
      const delta=(.956*s-9)-d;
      const strength=clamp(width/12,.64,1.3)/(1+delta*delta*.0032);
      level[x<=0?0:1]+=strength;
@@ -1435,6 +1444,20 @@ export class Soundtrack {
    const chord=air?airChart[bar-10]:chart[id][bar],notes=chords[chord];
    if(id===laundry&&!air||i>=112&&inLaundry(leg+1)){
      laundryScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===mountain&&!air||i>=112&&inMountain(leg+1)){
+     mountainScore(this,air?i-120:i,when,notes);return;
+   }
+   if(id===magitech&&!air||i>=112&&inMagitech(leg+1)){
+     muralScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
+   }
+   if(id===library&&!air||i>=112&&inLibrary(leg+1)){
+     libraryScore(this,air?i-120:i,when,notes);
+     return;
+   }
+   if(id===oilfield&&!air||i>=112&&inOilfield(leg+1)){
+     oilScore(this,air?i-120:i,when,notes);
      return;
    }
    if(id===caverns&&!air||i>=112&&inCaverns(leg+1)){
@@ -1606,6 +1629,18 @@ export class Soundtrack {
    if(!cat&&inLaundry(floor((this.elapsed+4)/36))&&local<24.38){
      laundryReply(this,t);return;
    }
+   if(!cat&&inMountain(floor((this.elapsed+4)/36))&&local<25.01){
+     mountainReply(this,t,local);return;
+   }
+   if(!cat&&inMagitech(floor((this.elapsed+4)/36))&&local<25.12){
+     muralReply(this,t,local,floor((this.elapsed+4)/(36*circuit)),voice,side);return;
+   }
+   if(!cat&&inLibrary(floor((this.elapsed+4)/36))&&local<24.54){
+     libraryReply(this,t,local);return;
+   }
+   if(!cat&&inOilfield(floor((this.elapsed+4)/36))&&local<24.54){
+     fieldReply(this,t,local);return;
+   }
    if(!cat&&inCaverns(floor((this.elapsed+4)/36))&&local<24.54){
      cavernReply(this,t,local);return;
    }
@@ -1765,11 +1800,17 @@ export class Soundtrack {
    const vacuum=inMoon(state.world)?windowed(-3.42,-1.66,23.45,25.72,age):0;
    const corona=inSun(state.world)?windowed(-3.11,-1.3,22.74,25.28,age):0;
    const heat=corona*activity(age);
+   const alpine=inMountain(state.world)?windowed(-2.94,-1.011,23.73,25.23,age):0;
+   const mural=inMagitech(state.world)?windowed(-2.07,-.73,23.4,25.19,age):0;
+   const reading=inLibrary(state.world)?windowed(-2.4,-.7,23.8,25.73,age):0;
    const cavern=inCaverns(state.world)?windowed(-2.81,-1.36,23.94,25.98,age):0;
    const ashes=inEmbers(state.world)?windowed(-2.88,-1,22.56,24.87,age):0;
-   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695,t,.137);
+   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695+reading*.513+mural*.627+alpine*.321,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
+   if(alpine)steel*=1-.41*alpine;
+   if(mural)steel*=1-.624*mural;
+   if(reading)steel*=1-.537*reading;
    if(cavern)steel*=1-.406*cavern;
    if(vale)steel*=.444+.442*state.v/18;
    if(dive)steel*=.52+.26*state.v/18;

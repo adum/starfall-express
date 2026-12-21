@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 
 // The static viewer loads the Three.js bundle before booting the ride.
 globalThis.Rail3D = await import('./src/engine.js');
-const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns } = await import('./src/line.js');
+const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain } = await import('./src/line.js');
 const { Route, follow, timeline, SECONDS, SURFACE, SPEED, LEG, HALFWAY } = await import('./src/track.js');
 const { encounter, wormhole, fold, entry, exit, tourLength, palettes } = await import('./src/starline.js');
 const { branch } = await import('./src/fold-line.js');
@@ -74,8 +74,12 @@ assert(resources.includes('./assets/moon.webp'));
 assert(resources.includes('./assets/junction.webp'));
 assert(resources.includes('./assets/jungle.webp'));
 assert(resources.includes('./assets/caverns.webp'));
+assert(resources.includes('./assets/oilfield.webp'));
+assert(resources.includes('./assets/library.webp'));
+assert(resources.includes('./assets/magitech.webp'));
+assert(resources.includes('./assets/mountain.webp'));
 assert(resources.includes('./assets/laundry.webp'));
-for (const path of ['./' + manifest.preview, './assets/wormhole.webp', './assets/fold.webp', './assets/maw-arrival.webp', './assets/castle-arrival.webp', './assets/moon-arrival.webp', './assets/junction-arrival.webp', './assets/junction-portrait.webp', './assets/laundry-arrival.webp', './assets/jungle-arrival.webp', './assets/laundry-portrait.webp', './assets/jungle-portrait.webp', './assets/caverns-arrival.webp', './assets/caverns-portrait.webp', ...resources]) {
+for (const path of ['./' + manifest.preview, './assets/wormhole.webp', './assets/fold.webp', './assets/maw-arrival.webp', './assets/castle-arrival.webp', './assets/moon-arrival.webp', './assets/junction-arrival.webp', './assets/junction-portrait.webp', './assets/laundry-arrival.webp', './assets/jungle-arrival.webp', './assets/laundry-portrait.webp', './assets/jungle-portrait.webp', './assets/caverns-arrival.webp', './assets/caverns-portrait.webp', './assets/oilfield-arrival.webp', './assets/oilfield-portrait.webp', './assets/library-arrival.webp', './assets/library-portrait.webp', './assets/magitech-arrival.webp', './assets/magitech-portrait.webp', './assets/mountain-arrival.webp', './assets/mountain-portrait.webp', ...resources]) {
   const asset = new URL(path, root);
   assert(path.startsWith('./') && asset.href.startsWith(root.href), path);
   assert(statSync(asset).size > 0, path);
@@ -104,7 +108,7 @@ const expected = Array.from({length: circuit}, (_, i) => i);
 for (let lap = 0; lap < 5; lap++) {
   const stops = expected.map(i => biomeAt(lap * circuit + i));
   assert.deepEqual(stops.slice().sort((a, b) => a - b), expected);
-  assert.deepEqual(stops.slice(-13), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns]);
+  assert.deepEqual(stops.slice(-17), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain]);
 }
 console.log('Verified five complete circuits of', circuit, 'worlds');
 
@@ -128,7 +132,7 @@ console.log('Verified', score.length, 'piano notes and the 88-key layout');
 // each stop. The rear passenger and locomotive must both stay in frame.
 const camera = new Rail3D.PerspectiveCamera(52, 1, .26, 2100);
 let frames = 0;
-for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns].flatMap(i => [i, i + circuit])) {
+for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain].flatMap(i => [i, i + circuit])) {
   const route = new Route(index);
   const time = index * SECONDS;
   const diving = biomeAt(index) === seafloor;
@@ -145,6 +149,10 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
   assert.equal(route.laundry, biomeAt(index) === laundry);
   assert.equal(route.jungle, biomeAt(index) === jungle);
   assert.equal(route.caverns, biomeAt(index) === caverns);
+  assert.equal(route.oilfield, biomeAt(index) === oilfield);
+  assert.equal(route.library, biomeAt(index) === library);
+  assert.equal(route.magitech, biomeAt(index) === magitech);
+  assert.equal(route.mountain, biomeAt(index) === mountain);
   assert.equal(timeline(time).v, SPEED);
   assert.equal(timeline(time + SURFACE).s, SPEED * SURFACE);
   assert.equal(timeline(time + SECONDS).world, index + 1);
@@ -157,10 +165,10 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
       assert.equal(state.deploy, 1);
       if (diving && state.age >= -2 && state.age <= SURFACE) assert.equal(state.fire, 0);
     }
-    if ((route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
+    if ((route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
     const inJunction = route.junction && state.age >= 0 && state.age <= SURFACE;
     if (inJunction) assert(state.v >= 14 && state.v <= 22, 'Excessive speed change in Elsewhere Junction');
-    if (diving || route.laundry || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
+    if (diving || route.laundry || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
       const t = time + step / 10;
       const velocity = (timeline(t + .001).s - timeline(t - .001).s) / .002;
       assert(Math.abs(velocity - state.v) < .0001);
@@ -171,12 +179,17 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
       if (route.castle && state.age >= 0 && state.age <= 21) {
         assert(Math.abs(camera.getWorldDirection(v()).y + .041) < .001, 'Camera pitched during the siege');
       }
+      if (route.magitech && state.age >= 0 && state.age <= 22.25) {
+        const x = .89 * (1 - Math.min(1, Math.max(0, (.985 - aspect) / .52)));
+        assert(Math.abs(camera.position.x - x) < .0001, 'Camera drifted in The Mural Engine');
+        assert(Math.abs(camera.matrixWorld.elements[1]) < 1e-6, 'Camera banked in The Mural Engine');
+      }
       if (inJunction) {
         assert(Math.abs(camera.position.x) < 1e-6, 'Camera drifted across the Junction');
         assert(Math.abs(camera.getWorldDirection(v()).x) < 1e-6, 'Camera panned at the Junction');
         assert(Math.abs(camera.matrixWorld.elements[1]) < 1e-6, 'Camera banked at the Junction');
       }
-      if (route.laundry || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
+      if (route.laundry || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
       else assert(Math.abs(arm - 16.7) < 1e-6);
       for (const [offset, height] of [[.58, 2.93], [15, 4.4], [31.45, 4.34], [38.42, 2.19]]) {
         const point = route.frame(state.s + offset).xyz(0, height).project(camera);
@@ -187,7 +200,7 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
     }
   }
 }
-console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court and Glimmergill Caverns');
+console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine and Mount Larkspur');
 
 // Each group of orbital encounters uses every passage once. The same
 // departure can have a different crossing next time around the railway.
@@ -1839,4 +1852,733 @@ for (const index of [embers, embers + circuit]) {
     stone.dispose();
     console.log('Verified Glimmergill Caverns clearance, entrance and exit views, interaction targets, particles and', land.cast.meshes.length, 'moving batches');
   }
+}
+
+// Check the four-bar dimensions, including reversals at both ends of
+// the sucker rod's stroke. The polished rod must stay inside the gland.
+{
+  const {pumpPose, leases} = await import('./src/oilfield/pump.js');
+  const {principal, hoist, discovery} = await import('./src/oilfield/derrick.js');
+  const {strike, stream, pressure} = await import('./src/oilfield/gusher.js');
+  const {truckAt} = await import('./src/oilfield/truck.js');
+  const {flareSites, flash} = await import('./src/oilfield/flares.js');
+  const heights = [];
+  for (let j = 0; j <= 720; j++) {
+    const phase = j * Math.PI / 360;
+    const {x, y, tx, ty, rod} = pumpPose(phase);
+    assert(Math.abs(Math.hypot(x - tx, y - ty) - 6.264) < 1e-7);
+    assert(Math.abs(Math.hypot(tx, ty - 8.61) - 4.426) < 1e-7);
+    assert(Math.abs(Math.hypot(x + 4.624, y - 2.335) - 1.365) < 1e-7);
+    assert(Math.abs(rod - pumpPose(phase + Math.PI * 2).rod) < 1e-7);
+    assert(rod > 2 && (!j || Math.abs(rod - heights[j-1]) < .1));
+    heights.push(rod);
+  }
+  assert(Math.max(...heights) - Math.min(...heights) > 3.5);
+  for (const [i, [, , , style]] of principal.entries()) {
+    const levels = Array.from({length: 81}, (_, j) => hoist(j / 10, i, style).h);
+    assert(Math.min(...levels) > 6 && Math.max(...levels) > 20);
+  }
+  assert(leases.every(([, x, k]) => Math.abs(x) - 6.512 * k > 4));
+  assert(flareSites.every(([, x, h]) => Math.abs(x) > 12 && h > 13));
+  assert(flash(Infinity) === 0 && flash(.78) === 1);
+  assert(truckAt(1) > SPEED && truckAt(3) < 3 * SPEED);
+  assert(pressure(strike - .3) === 0 && pressure(16) > .9 && pressure(21) === 0);
+  const jet = dt => stream(strike + 2 + dt, dt, 3, 22, .628, 3);
+  assert(discovery > strike * SPEED + 100 && jet(1).y > jet(0).y + 10);
+  assert(jet(2).y < jet(1).y && jet(4).y < 0);
+  console.log('Verified Redrock pump strokes, hoists, tanker pass, flare response and oil trajectories');
+
+  const music = Object.create(Soundtrack.prototype);
+  const notes = [], glides = [], gas = [];
+  music.note = (pitch, t, level, length, type, side) => {
+    assert(Number.isFinite(pitch + t) && level > 0 && length > 0 && Math.abs(side) <= 1);
+    notes.push({t, type});
+  };
+  music.tap = (t, level, rate) => assert(Number.isFinite(t) && level > 0 && rate > 0);
+  music.hiss = (t, level, pitch, length, side) => {
+    assert(length > 0 && pitch > 0 && level > 0 && Math.abs(side) <= 1);
+    gas.push(t);
+  };
+  music.glide = (t, length, tones) => {
+    assert(length > 0 && tones.every(f => f > 0 && Number.isFinite(f)));
+    glides.push(t);
+  };
+  for (const i of [oilfield, oilfield + circuit]) {
+    gas.length = glides.length = notes.length = 0;
+    for (let j = -8; j < 80; j++) music.step(i * 120 + j, j * beat);
+    assert(notes.some(({t}) => t < 0) && notes.some(({t}) => t > 23));
+    assert(notes.some(({t, type}) => typeof type === 'function' && Math.abs(t - strike) < 1e-7));
+    for (const [s] of flareSites) {
+      if (s < SURFACE * SPEED) assert(gas.some(t => Math.abs(t - (s / SPEED - .239)) < 1e-6));
+    }
+    music.enabled = music.active = true;
+    music.ctx = {currentTime: 1, state: 'running'};
+    for (const age of [2, 16]) {
+      music.elapsed = i * SECONDS + age;
+      gas.length = glides.length = notes.length = 0;
+      music.greeting(false);
+      assert(gas.length && (age === 2 ? glides.length : notes.length));
+    }
+  }
+  console.log('Verified Redrock score, flare timing, oil strike and greetings');
+}
+
+// Sweep both the fixed structures and the moving crews, with a fresh
+// seed and lower geometry budgets on return.
+{
+  const {redrock} = await import('./src/oilfield.js');
+  const {disposeTree} = await import('./src/math.js');
+  const {derrickSun} = await import('./src/oilfield/light.js');
+  const all = {intersectsSphere: () => true};
+  const p = v(), m = new Rail3D.Matrix4();
+  const particles = () => ({count: 0, add(point, w, h, c, a) {
+    assert(Number.isFinite(point.x + point.y + point.z + w + h + c + a));
+    assert(w >= 0 && h >= 0 && a >= 0);
+    this.count++;
+  }});
+  assert(derrickSun(oilfield).x * derrickSun(oilfield + circuit).x < 0);
+  for (const index of [oilfield, oilfield + circuit]) {
+    const route = new Route(index), lights = particles(), dust = particles();
+    const u = {eye: {value: camera.position}, oil: {value: new Rail3D.Vector4()}};
+    const ground = new Rail3D.Group(), props = new Instances(ground, view.surface);
+    const land = {
+      ground, route, props, atmos: new Rail3D.Group(), models: new Map(), updaters: [],
+      seed: 42565 + index * 124321,
+      view: {...view, u, terrain: view.surface, compileOilfield() {}, oilFX: {gas: view.surface, plume: view.surface}},
+      model(key, build) {
+        if (!this.models.has(key)) this.models.set(key, build().geometry());
+        return this.models.get(key);
+      },
+      put(key, build, p, ...args) { props.put(this.model(key, build), p, ...args); }
+    };
+    const tile = Shape.tile;
+    try {
+      Shape.tile = index >= circuit;
+      for (const step of redrock(land)) {}
+      props.finish();
+    } finally { Shape.tile = tile; }
+    for (const tree of [land.ground, land.atmos]) {
+      tree.updateMatrixWorld(true);
+      for (const mesh of tree.children) {
+        const g = mesh.geometry;
+        if (!g) continue;
+        const a = g.attributes.position;
+        for (const attr of Object.values(g.attributes)) assert(attr.array.every(Number.isFinite));
+        assert(!g.index || g.index.array.every(i => i < a.count));
+        if (tree !== land.ground || mesh.userData.mobile) continue;
+        mesh.select?.(all, route.at(200), 3000, 'eye');
+        for (let j = 0; j < (mesh.count ?? 1); j++) {
+          if (mesh.isInstancedMesh) mesh.getMatrixAt(j, m);
+          else m.copy(mesh.matrixWorld);
+          for (let k = 0; k < a.count; k++) {
+            p.fromBufferAttribute(a, k).applyMatrix4(m);
+            if (p.y < -.24 || p.y > 9.15 || p.z > 90 || p.z < -470) continue;
+            assert(Math.abs(p.x - route.atZ(p.z).x) > 2.45, 'Obstruction on Redrock tracks at ' + p.toArray());
+          }
+        }
+      }
+    }
+    for (const aspect of [.38, .56, .81, 1.21, 1.6, 2.6]) {
+      for (let j = -348; j <= -36; j += 2) {
+        follow(camera, route, timeline(index * SECONDS + j / 100), aspect);
+        const eye = camera.position;
+        assert(eye.y - route.atZ(eye.z).y > 6, 'Rails in front of camera during Redrock descent');
+      }
+    }
+    const regions = new Set();
+    const ribbons = land.ground.children.filter(mesh => mesh.userData.mobile && !mesh.isInstancedMesh);
+    assert(ribbons.length);
+    for (let j = -32; j <= 266; j++) {
+      const state = timeline(index * SECONDS + j / 10);
+      follow(camera, route, state, index >= circuit ? .51 : 16 / 9);
+      state.wave = (j + 32) % 29 / 10;
+      for (const update of land.updaters) update(state);
+      lights.count = dust.count = 0;
+      land.particles(state, lights, dust);
+      assert(lights.count <= 540 && dust.count <= 162);
+      assert(u.oil.value.toArray().every(Number.isFinite));
+      if (j > 0 && j < 238 && land.view.keeperTarget?.length) regions.add(Math.floor(j / 60));
+      for (const contact of land.targets) assert(contact.radius > 0 && Number.isFinite(contact.node.position.lengthSq()));
+      for (const mesh of land.cast.meshes) {
+        assert(mesh.count <= mesh.instanceMatrix.count);
+        const data = mesh.instanceMatrix.array;
+        assert(data.subarray(0, mesh.count * 16).every(Number.isFinite));
+        for (let k = 0; k < mesh.count; k++) {
+          p.fromArray(data, k * 16 + 12);
+          if (p.y > -.48 && p.y < 8 && p.z < 78 && p.z > -454) {
+            assert(Math.abs(p.x - route.atZ(p.z).x) > 2.45, 'Moving object on Redrock tracks at ' + state.age);
+          }
+          assert(p.distanceToSquared(camera.position) > 1.5 ** 2, 'Moving object close to lens at ' + state.age);
+        }
+      }
+      if (j % 5 === 0 && j >= 100 && j <= 225) for (const mesh of ribbons) {
+        mesh.select(all, camera.position, 3000, 'eye');
+        if (j === 110) assert(!mesh.visible);
+        if (j === 160) assert(mesh.visible);
+        if (mesh.visible) {
+          assert(mesh.geometry.attributes.position.array.every(Number.isFinite));
+          assert(mesh.geometry.drawRange.count <= mesh.geometry.index.count);
+        }
+      }
+    }
+    assert.equal(regions.size, 4);
+    assert.equal(land.view.keeperTarget, null);
+    disposeTree(land.ground); disposeTree(land.atmos);
+    console.log('Verified Redrock track clearance, crews, oil spray and particle limits on leg', index);
+  }
+}
+
+// Library mechanisms use the same continuous distance as the train, even
+// on approach. The page hinges and wings also work without a prior wave.
+{
+  const {doorAngle} = await import('./src/library/gates.js');
+  const {ladderMotion, foothold} = await import('./src/library/stairs.js');
+  const {titleLeaf} = await import('./src/library/pages.js');
+  const {libraryCloud} = await import('./src/library/light.js');
+  const {unfold} = await import('./src/library/story.js');
+  const {orbitPoint} = await import('./src/library/atlas.js');
+  const {spread} = await import('./src/library/keeper.js');
+  const {dragonFlight} = await import('./src/library/dragon.js');
+  // At the first visible frame for the landscape, cover the towers
+  // with the same cloud as the sky. The book doors must be clear.
+  const reveal = Array.from({length: 120}, (_, i) => timeline(library * SECONDS - 4 + i / 120))
+    .find(state => state.high < .997);
+  assert.equal(libraryCloud(reveal.age), 1);
+  assert.equal(libraryCloud(-2.94), 0);
+  assert.equal(doorAngle(-80), 0);
+  assert(doorAngle(-52) > 0 && doorAngle(-52) < doorAngle(-30));
+  for (let s = -39; s <= 30; s++) assert(8 * (1 - Math.cos(doorAngle(s))) > 5);
+  assert.notEqual(ladderMotion(31, 1, Infinity), ladderMotion(31, 1, .9));
+  // One paw stays planted while its partner crosses to the next rung.
+  for (const hand of [-1, 1]) {
+    for (let i = 1; i < 16; i++) {
+      const side = i % 2 ? hand : -hand;
+      const grip = t => foothold(i + t, side, hand);
+      assert.equal(grip(.5).lift, 0);
+      assert(Math.abs(grip(.1).y - grip(.9).y) < 1e-6);
+      assert(grip(1.5).lift > .99 && grip(2).y > grip(.9).y);
+      assert(foothold(i + .5, -side, hand).lift > .99);
+    }
+  }
+  // The keeper's leaf carries the image on its reverse. Seeking back
+  // to an earlier pose must restore both the sheet and the printed ink.
+  let leaf, poses = 0;
+  const turn = titleLeaf({
+    piece(g) { return leaf = g; },
+    stamp(sheet) { assert.equal(sheet, leaf); poses++; }
+  });
+  turn(null, 0);
+  const start = leaf.attributes.position.array.slice();
+  for (const phase of [.32, .5, .86, 1]) {
+    turn(null, phase);
+    assert(leaf.attributes.position.array.every(Number.isFinite));
+    assert.notDeepEqual(leaf.attributes.position.array, start);
+  }
+  turn(null, 0);
+  assert.equal(poses, 6);
+  assert.deepEqual(leaf.attributes.position.array, start);
+  leaf.dispose();
+  assert(unfold(250) === 0 && unfold(268) > 0 && unfold(268) < 1 && unfold(286) === 1);
+  assert(spread(360, Infinity) === 0 && spread(360, .95) === 1 && spread(400, Infinity) === 1);
+  for (let i = 0; i < 4; i++) {
+    const a = orbitPoint(9, i), b = orbitPoint(11, i);
+    assert(a.distanceTo(b) > 1 && Math.abs(a.length() - b.length()) < 1e-8);
+  }
+  const early = dragonFlight(286, 286 / SPEED, Infinity);
+  const late = dragonFlight(331, 331 / SPEED, Infinity);
+  assert(early.head.x < -7 && late.head.x > 6);
+  assert(early.back(0).distanceTo(late.back(0)) < 1e-6);
+  for (let s = 263; s <= 350; s++) {
+    const idle = dragonFlight(s, s / SPEED, Infinity);
+    assert(dragonFlight(s, s / SPEED, .93).head.y > idle.head.y);
+    for (let j = 0; j <= 25; j++) {
+      const p = idle.back(j / 25);
+      if (Math.abs(p.x) < 4) assert(p.y > 8.5);
+    }
+  }
+  console.log('Verified library doors, ladders, orbits, folding castle, dragon flight and owl');
+}
+
+{
+  const music = Object.create(Soundtrack.prototype);
+  const notes = [], noise = [];
+  music.note = (pitch, t, level, duration, type, side = 0) => {
+    assert(Number.isFinite(t + pitch) && duration > 0 && level > 0 && Math.abs(side) <= 1);
+    notes.push({pitch, t, type});
+  };
+  music.hiss = (t, level, pitch, duration, side) => {
+    assert(Number.isFinite(t) && level > 0 && pitch > 0 && duration > 0 && Math.abs(side) <= 1);
+    noise.push(t);
+  };
+  music.tap = (t, level, rate) => assert(Number.isFinite(t) && level > 0 && rate > 0);
+  music.glide = (t, duration, tones) => assert(duration > 0 && tones.every(tone => tone > 0));
+  for (const i of [library, library + circuit]) {
+    notes.length = noise.length = 0;
+    for (let j = -8; j < 80; j++) music.step(i * 120 + j, j * beat);
+    assert(notes.some(n => n.t < 0) && notes.some(n => n.t > 23));
+    assert(notes.some(n => typeof n.type === 'function') && notes.some(n => n.type === 'pipe'));
+    assert(noise.some(t => t > 20 && t < 21));
+    music.enabled = music.active = true;
+    music.ctx = {currentTime: 1, state: 'running'};
+    for (const age of [1, 11, 17, 22]) {
+      notes.length = noise.length = 0;
+      music.elapsed = i * SECONDS + age;
+      music.greeting(false);
+      assert(notes.length >= 5 && noise.length > 0);
+    }
+  }
+  console.log('Verified library music, page turns and greetings');
+}
+
+{
+  const {infiniteLibrary} = await import('./src/library.js');
+  const {disposeTree} = await import('./src/math.js');
+  const {lamps} = await import('./src/caverns/light.js');
+  const p = v(), m = new Rail3D.Matrix4(), bounds = new Rail3D.Sphere();
+  const nearTrain = (mesh, time) => {
+    const g = mesh.geometry, positions = g.attributes.position;
+    for (let i = 0; i < (mesh.count ?? 1); i++) {
+      if (mesh.isInstancedMesh) mesh.getMatrixAt(i, m);
+      else m.copy(mesh.matrixWorld);
+      assert(m.elements.every(Number.isFinite));
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      bounds.copy(g.boundingSphere).applyMatrix4(m);
+      const {center, radius} = bounds, route = time.route;
+      const mid = route.atZ(center.z);
+      if (Math.abs(center.x - mid.x) > 2.55 + radius * 1.2 || center.y - 1.8 * radius > mid.y + 5) continue;
+      for (let j = 0; j < positions.count; j++) {
+        p.fromBufferAttribute(positions, j).applyMatrix4(m);
+        const {x, y, s} = route.atZ(p.z);
+        if (time.state && Math.abs(time.state.s + 19 - s) > 21.5) continue;
+        if (p.y > y - .4 && p.y < y + 5) assert(Math.abs(p.x - x) > 2.5, 'Library obstruction at ' + p.toArray());
+      }
+    }
+  };
+  const motes = () => ({count: 0, add(point, w, h, color, alpha) {
+    assert(Number.isFinite(point.x + point.y + point.z + w + h + alpha + color));
+    assert(w >= 0 && h >= 0 && alpha >= 0);
+    this.count++;
+  }});
+  for (const index of [library, library + circuit]) {
+    const route = new Route(index), ground = new Rail3D.Group();
+    const props = new Instances(ground, view.surface);
+    const u = {eye: {value: camera.position}, folio: {value: new Rail3D.Vector4()},
+      lamps: {value: Array.from({length: lamps}, () => new Rail3D.Vector4())},
+      lampTint: {value: Array.from({length: lamps}, () => v())}};
+    const libraryFX = {bindings: view.surface, carpet: view.surface, glass: view.surface, crystal: view.surface, pools: view.surface};
+    const land = {route, ground, props, models: new Map(), atmos: new Rail3D.Group(), updaters: [],
+      seed: 42565 + index * 124321,
+      view: {...view, u, libraryFX, compileLibrary() {}},
+      model(key, build) {
+        if (!this.models.has(key)) this.models.set(key, build().geometry());
+        return this.models.get(key);
+      },
+      put(key, build, p, ...args) { props.put(this.model(key, build), p, ...args); }
+    };
+    const tile = Shape.tile;
+    try {
+      Shape.tile = index >= circuit;
+      for (const step of infiniteLibrary(land)) {}
+      props.finish();
+    } finally { Shape.tile = tile; }
+    ground.updateMatrixWorld(true);
+    let bindings = 0;
+    const all = {intersectsSphere: () => true};
+    for (const mesh of ground.children) {
+      const g = mesh.geometry;
+      if (!g) continue;
+      for (const attr of Object.values(g.attributes)) {
+        assert.equal(attr.count, g.attributes.position.count);
+        assert(attr.array.every(Number.isFinite));
+      }
+      assert(!g.index || g.index.array.every(i => i < g.attributes.position.count));
+      if (mesh.userData.mobile) continue;
+      mesh.select?.(all, route.at(210), 3000, 'eye');
+      if (g.attributes.tool) bindings += mesh.count * g.attributes.position.count / 16;
+      if (mesh.visible) nearTrain(mesh, {route});
+    }
+    assert(bindings > 100000);
+    const lights = motes(), dust = motes(), chapters = new Set();
+    const tick = (age, wave) => {
+      const state = timeline(index * SECONDS + age);
+      state.wave = wave;
+      follow(camera, route, state, index < circuit ? 16 / 9 : .46);
+      for (const update of land.updaters) update(state);
+      lights.count = dust.count = 0;
+      land.particles(state, lights, dust);
+      assert(lights.count < 620 && dust.count < 185);
+      for (const mesh of land.cast.meshes) nearTrain(mesh, {route, state});
+      if (land.view.keeperTarget?.length) chapters.add(Math.floor(age / 5));
+      return land.cast.meshes.reduce((n, mesh) => n + mesh.count, 0);
+    };
+    for (let i = -32; i <= 261; i++) tick(i / 10, i % 2 ? Infinity : (i + 32) % 27 / 10);
+    assert.equal(land.view.keeperTarget, null);
+    for (const age of [1.3, 5.5, 11.2, 16.2, 21.8]) {
+      assert(chapters.has(Math.floor(age / 5)));
+      const before = tick(age, Infinity);
+      assert.equal(u.folio.value.y, 0);
+      assert(tick(age, .83) > before);
+      assert.equal(u.folio.value.y, 1);
+      assert.equal(u.folio.value.w, index < circuit ? 0 : 1);
+    }
+    disposeTree(land.ground); disposeTree(land.atmos);
+    console.log('Verified', bindings, 'library books, track clearance, particle limits and replies on leg', index);
+  }
+}
+
+// A mural has one outline in three states. The painted trace stays on
+// the wall while the print rolls up, and the model fills the same cutout.
+{
+  const {gallery, escort, release, releaseAt, lift, plateScale} = await import('./src/magitech/motion.js');
+  const {floorY} = await import('./src/magitech/kit.js');
+  const {muralEngine} = await import('./src/magitech.js');
+  const {disposeTree} = await import('./src/math.js');
+  const first = gallery(0), second = gallery(1);
+  assert.equal(first.length, 8);
+  assert.equal(new Set(first.map(p => p.kind)).size, 7);
+  assert.notDeepEqual(first.map(p => p.kind), second.map(p => p.kind));
+  assert(first.every((p, i) => p.side === -second[i].side));
+  assert.equal(first[6].start, first[7].start);
+  for (const p of first) {
+    const fold = release(.632, p.id);
+    assert(Math.abs(releaseAt(fold.edge * fold.u, fold.edge * fold.v, fold) - .632) < 1e-7);
+    assert.equal(fold.depth, 0);
+    const project = x => lift(x * fold.u, x * fold.v, fold);
+    const anchor = fold.edge - .572;
+    assert(project(anchor).distanceTo(v(anchor * fold.u, anchor * fold.v)) < 1e-7);
+    assert(project(fold.edge + 2.1).z > 1);
+    // A piece of paper bends without stretching its surface.
+    for (let j = 0; j < 80; j++) {
+      const a = fold.edge + j * .08;
+      assert(Math.abs(project(a).distanceTo(project(a + .005)) - .005) < 1e-6);
+    }
+  }
+
+  for (const [lap, plates] of [first, second].entries()) {
+    const index = magitech + circuit * lap, route = new Route(index);
+    const ground = new Rail3D.Group(), atmos = new Rail3D.Group();
+    const props = new Instances(ground, view.surface);
+    const land = {
+      route, ground, props, atmos, models: new Map(), updaters: [], seed: 671 + lap,
+      view: {...view, u: {}, compileMagitech(programs) {
+        this.magitechFX = {};
+        for (const key of Object.keys(programs)) this.magitechFX[key] = new Rail3D.ShaderMaterial();
+      }},
+      model(key, build) {
+        if (!this.models.has(key)) this.models.set(key, build().geometry());
+        return this.models.get(key);
+      }
+    };
+    const tile = Shape.tile;
+    try {
+      Shape.tile = !!lap;
+      for (const step of muralEngine(land)) {}
+      props.finish();
+    } finally { Shape.tile = tile; }
+    const art = new Map();
+    let released = 0;
+    for (const mesh of ground.children) {
+      const g = mesh.geometry;
+      if (!g) continue;
+      for (const a of Object.values(g.attributes)) assert(a.array.every(Number.isFinite));
+      assert(!g.index || g.index.array.every(i => i < g.attributes.position.count));
+      const u = mesh.material.uniforms;
+      if (!u?.printMap) continue;
+      const map = u.printMap.value;
+      if (!art.has(map)) {
+        const {data, width, height} = map.image;
+        assert.equal(width, lap ? 320 : 640);
+        assert.equal(height * 4, width * 3);
+        let filled = 0, rim = 0;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] === 255) filled++;
+          if (data[i] === 115) rim++;
+        }
+        assert(filled > width * height * .075 && rim > width / 2);
+        map.addEventListener('dispose', () => released++);
+        art.set(map, []);
+      }
+      art.get(map)[u.layer.value + 1] = mesh;
+    }
+    const layers = Array.from(art.values());
+    assert.equal(layers.length, plates.length);
+    const lights = {count: 0, add(p, w, h, c, alpha) {
+      assert(w > 0 && h > 0 && Number.isFinite(p.x + p.y + p.z + c + alpha));
+      this.count++;
+    }};
+    const tick = (age, wave = Infinity) => {
+      const state = timeline(index * SECONDS + age);
+      state.wave = wave;
+      for (const update of land.updaters) update(state);
+      lights.count = 0;
+      land.particles(state, lights);
+      assert(lights.count < 620);
+      return state;
+    };
+    for (const [i, plate] of plates.entries()) {
+      const [trace, page, body] = layers[i];
+      const {position, joint} = body.geometry.attributes;
+      assert.equal(position.count, joint.count);
+      assert(joint.array.every(x => x >= 0 && x < body.material.uniforms.joints.value.length));
+      tick(plate.start - .08);
+      assert(page.visible && !body.visible && !trace.visible);
+      assert(land.view.keeperTarget.some(target => target.voice === plate.kind
+        && target.node.position.distanceTo(plate.at(0, 0, .197)) < 1e-6));
+      assert(v(1, 0).applyMatrix4(page.matrix).distanceTo(plate.at(plateScale, 0, .197)) < 1e-6);
+      tick(plate.start + .649);
+      assert(trace.visible && page.visible && !body.visible);
+      assert(page.material.uniforms.fold.value.y > 0);
+      const imprint = trace.matrix.clone();
+      tick(plate.start + 1.617);
+      assert(trace.visible && !page.visible && body.visible);
+      assert(trace.matrix.equals(imprint));
+      const start = plate.duet ? 1.94 : 2.11;
+      for (const wave of [Infinity, .719]) {
+        for (let t = start; t < (plate.duet ? 3 : 4.74); t += .187) {
+          const state = tick(plate.start + t, wave);
+          const pose = escort(route, plate, state);
+          assert(body.visible && pose.fold.depth === 1);
+          assert(body.matrix.equals(pose.basis));
+          if (pose.leave < .5) assert(pose.p.x * plate.side > 6);
+          else assert(pose.p.y > 9, 'Departing escort should be above the train');
+          assert(land.view.keeperTarget.some(target => target.voice === plate.kind && target.node.position.distanceTo(pose.p) < 1e-6));
+          if (t < 3.25) assert(Math.abs(pose.distance - state.s) < 8);
+          const bones = body.material.uniforms.joints.value;
+          const a = v(), b = v();
+          for (let j = 0; j < position.count; j += 19) {
+            const id = joint.getX(j), n = Math.floor(id);
+            a.fromBufferAttribute(position, j).applyMatrix4(bones[n]);
+            if (id > n) a.lerp(b.fromBufferAttribute(position, j).applyMatrix4(bones[n + 1]), id - n);
+            a.applyMatrix4(body.matrix);
+            assert(a.y > floorY);
+            if (a.y < 5.15 && a.z > -432) assert(Math.abs(a.x) > 2.65, 'Mural escort hit the train');
+          }
+        }
+      }
+      tick(plate.start + 2.15);
+      const rest = body.matrix.clone();
+      tick(plate.start + 2.15, .67);
+      assert(!body.matrix.equals(rest));
+      tick(plate.start + 2.15);
+      assert(body.matrix.equals(rest));
+    }
+    for (let j = -35; j <= 275; j++) tick(j / 10, j % 3 ? .694 : Infinity);
+    assert.equal(land.view.keeperTarget, null);
+    assert(layers.flat().every(mesh => !mesh.visible));
+    disposeTree(ground);
+    disposeTree(atmos);
+    assert.equal(released, plates.length);
+    console.log('Verified wall prints, rolling paper, escorts, waves, light limits and disposal on leg', index);
+  }
+}
+
+{
+  const {gallery} = await import('./src/magitech/motion.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled: true, active: true, ctx: {currentTime: 0, state: 'running'}});
+  const notes = [];
+  const sweeps = [];
+  music.note = (pitch, time, gain, duration, voice, pan) => {
+    assert(Number.isFinite(pitch + time) && gain > 0 && duration > 0 && Math.abs(pan) <= 1);
+    notes.push(pitch);
+  };
+  music.hiss = music.tap = (time, gain) => assert(Number.isFinite(time) && gain > 0);
+  music.glide = (time, duration, tones, gain, pan) => {
+    assert(duration > 0 && gain > 0 && tones.every(x => x > 0));
+    sweeps.push({time, pan});
+  };
+  for (let lap = 0; lap < 2; lap++) {
+    const index = magitech + lap * circuit, plates = gallery(lap);
+    sweeps.length = 0;
+    for (let j = -8; j < 80; j++) music.step(index * 120 + j, j * beat);
+    assert.equal(sweeps.length, plates.length);
+    for (const [j, {time, pan}] of sweeps.entries()) {
+      const p = plates[j];
+      assert(Math.sign(pan) === p.side && time > p.start && time < p.start + 1);
+    }
+    const calls = new Set();
+    for (const p of plates) {
+      // A direct tap can greet an earlier companion as well as the newest one.
+      music.elapsed = index * SECONDS + 2;
+      notes.length = 0;
+      music.greeting(false, p.kind, p.side * .7);
+      const tapped = notes.slice();
+      assert(tapped.length >= 6);
+      calls.add(tapped.join(','));
+      music.elapsed = index * SECONDS + p.start + 1.9;
+      notes.length = 0;
+      music.greeting(false);
+      assert.deepEqual(notes, tapped);
+    }
+    assert.equal(calls.size, 7);
+  }
+  console.log('Verified mural score, stereo cues and musical replies');
+}
+
+// The rack winds around a fixed peak. Test the sampled route, including
+// its approach and departure tangents, independently of the camera.
+{
+  const { foot, climb, run, azimuth, radiusAt, chainage, polar } = await import('./src/mountain/line.js');
+  const { Railway } = await import('./src/rail.js');
+  const { gorge, cliff } = await import('./src/mountain/rock.js');
+  const { fallsLevel } = await import('./src/mountain/score.js');
+  const { disposeTree } = await import('./src/math.js');
+  const route = new Route(mountain);
+  let turn = 0;
+  for (let s = 0; s <= run; s++) {
+    const {p, f, u, r} = route.frame(s);
+    const a = azimuth(s);
+    assert(p.distanceTo(polar(a, radiusAt(s), climb*s)) < .004);
+    assert(Math.abs(chainage(a) - s) < 1e-7);
+    assert(Math.abs(u.dot(r)) < 1e-6 && Math.abs(u.dot(f)) < 1e-6);
+    assert(f.y > .25 && f.y < .26);
+    assert((p.x + foot)*r.x + p.z*r.z > 23);
+    assert(cliff(a, p.y) < radiusAt(s) - 3.5);
+    if (s === 0) continue;
+    const prior = route.at(s - 1);
+    assert(p.y > prior.y && Math.abs(p.distanceTo(prior) - 1) < 1e-7);
+    const da = Math.atan2((p.x+foot)*prior.z - p.z*(prior.x+foot),
+      (p.x+foot)*(prior.x+foot) + p.z*prior.z);
+    assert(da > .02 && da < .043);
+    turn += da;
+    // Rolling stock is positioned on the chord through both axles.
+    for (const {span} of cars) {
+      const rear = route.at(s - span/2), front = route.at(s + span/2);
+      assert(Math.abs(front.distanceTo(rear) - span) < .05);
+      assert(p.distanceTo(rear.lerp(front, .5)) < .32);
+    }
+  }
+  assert(Math.abs(turn - 4*Math.PI) < .001);
+  assert(route.at(run).y > 108 && route.at(run).y < 109);
+  for (let i = -80; i < 530; i++) assert(route.frame(i).f.dot(route.frame(i + 1).f) > .999);
+  for (const a of [gorge, gorge + 2*Math.PI]) {
+    const s = chainage(a);
+    assert(fallsLevel(s - 19)[0] > .7);
+    assert(fallsLevel(s - 97)[0] < .1);
+  }
+  for (const index of [mountain - 1, mountain, mountain + circuit - 1, mountain + circuit]) {
+    const a = new Route(index), b = new Route(index + 1);
+    const delta = a.at(HALFWAY).sub(b.at(HALFWAY - LEG));
+    for (let i = HALFWAY - 142; i <= HALFWAY + 142; i += 2) {
+      assert(a.at(i).sub(b.at(i - LEG)).distanceTo(delta) < 1e-7);
+      assert(a.frame(i).f.distanceTo(b.frame(i - LEG).f) < 1e-7);
+    }
+  }
+  const root = new Rail3D.Group();
+  const track = new Railway(route, {rail: view.surface}, root);
+  for (const step of track.build()) {}
+  track.update(run - 16);
+  assert(track.parts.every(([a, b, mesh]) => a >= run || b <= 0 || mesh.visible));
+  disposeTree(root);
+  console.log('Verified both turns, rack grade, car alignment and orbital handoffs on Mount Larkspur');
+}
+
+{
+  const { mountLarkspur } = await import('./src/mountain.js');
+  const { carriage, cable } = await import('./src/mountain/lift.js');
+  const { eagleFlight } = await import('./src/mountain/eagles.js');
+  const { disposeTree } = await import('./src/math.js');
+  for (const lap of [0, 1]) {
+    const index = mountain + circuit*lap, route = new Route(index);
+    const ground = new Rail3D.Group(), atmos = new Rail3D.Group();
+    const props = new Instances(ground, view.surface), models = new Map();
+    const land = {
+      route, ground, atmos, props, updaters: [], seed: 42565 + index*124321,
+      view: {...view, terrain: view.surface, compileMountain(vs, fs) {
+        assert(vs.includes('flow') && fs.includes('fogged'));
+        this.waterfall = new Rail3D.ShaderMaterial();
+      }},
+      model(key, build) {
+        if (!models.has(key)) models.set(key, build().geometry());
+        return models.get(key);
+      },
+      put(key, build, p, size, angle) { props.put(this.model(key, build), p, size, angle); }
+    };
+    const prior = Shape.tile;
+    try {
+      Shape.tile = !!lap;
+      for (const step of mountLarkspur(land)) {}
+      props.finish();
+    } finally { Shape.tile = prior; }
+    for (const mesh of [...ground.children, ...atmos.children]) {
+      if (!mesh.geometry) continue;
+      const g = mesh.geometry;
+      assert(g.attributes.position.count > 0);
+      for (const a of Object.values(g.attributes)) assert(a.array.every(Number.isFinite));
+      assert(g.index.array.every(i => i < g.attributes.position.count));
+    }
+    const particles = { count: 0, add(p, w, h, color, opacity) {
+      assert(Number.isFinite(p.x+p.y+p.z+w+h+opacity+color));
+      assert(w > 0 && h > 0 && opacity >= 0);
+      this.count++;
+    }};
+    const lights = {...particles}, steam = {...particles};
+    let before;
+    for (let tick = -90; tick < 531; tick++) {
+      const age = tick / 20;
+      const state = timeline(SECONDS*index + age);
+      state.wave = tick % 113 === 0 ? Infinity : (tick + 113) % 113 / 20;
+      for (const update of land.updaters) update(state);
+      lights.count = steam.count = 0;
+      land.particles(state, lights, steam);
+      assert(steam.count <= 174 && lights.count <= 420);
+      assert(land.targets.length > 10);
+      assert.equal(land.view.keeperTarget, age < 25 ? land.targets : null);
+      for (const batch of land.cast.meshes) {
+        assert(batch.count > 0 && batch.count <= batch.instanceMatrix.count);
+        assert(batch.instanceMatrix.array.every(Number.isFinite));
+      }
+      const cabins = [0,1,2,3].map(i => carriage(i, age));
+      for (const [i, p] of cabins.entries()) {
+        if (before) assert(p.distanceTo(before[i]) < .54, 'Cable car changed station discontinuously');
+        for (let j = 0; j < i; j++) assert(p.distanceTo(cabins[j]) > 4);
+      }
+      before = cabins;
+      for (const i of [0, 1]) {
+        const {p} = eagleFlight(route, state, i);
+        for (const side of [-1, 1]) {
+          for (let j = 0; j <= 20; j++) assert(p.distanceTo(cable(side, j/20)) > 6);
+        }
+      }
+    }
+    disposeTree(ground);
+    disposeTree(atmos);
+    land.view.waterfall.dispose();
+  }
+  console.log('Verified Mount Larkspur terrain, cable cars, eagle flight, waves and spray on both visits');
+}
+
+{
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled: true, active: true, ctx: {currentTime: 0, state: 'running'}});
+  const bells = [], horns = [], notes = [];
+  music.tap = (time, gain, rate) => assert(Number.isFinite(time) && gain > 0 && rate > 0);
+  music.note = (pitch, time, gain, length, voice, pan) => {
+    assert(Number.isFinite(pitch + time) && gain > 0 && length > 0 && Math.abs(pan) <= 1);
+    notes.push({pitch, time, voice, pan});
+  };
+  music.bell = (time, pitch, power) => {
+    assert(pitch > 0 && power > 0);
+    bells.push(time);
+  };
+  music.glide = (time, duration, tones, gain, from, to, instrument) => {
+    assert(duration > 0 && gain > 0 && tones.every(x => x > 0));
+    if (instrument === 'horn') horns.push(tones[2]);
+  };
+  for (let i = -8; i < 80; i++) music.step(mountain * 120 + i, i * beat);
+  assert(bells.some(t => t >= 0 && t < 3));
+  assert(bells.some(t => t >= 21 && t < 24));
+  assert(notes.some(n => n.voice === 'pipe' && n.pitch === 86 && n.time > 17));
+  const calls = [];
+  for (const age of [2, 22]) {
+    notes.length = horns.length = 0;
+    music.elapsed = mountain * SECONDS + age;
+    music.greeting(false);
+    assert.equal(horns.length, 3);
+    assert(notes.some(n => n.pan > .5 && n.time > .6));
+    assert(notes.some(n => n.pan < -.5 && n.time > .9));
+    calls.push(horns[0]);
+  }
+  assert(calls[1] > calls[0]);
+  console.log('Verified village bells, climbing tune and both Mount Larkspur horn replies');
 }

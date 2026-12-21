@@ -41,7 +41,8 @@ const blur=`
 `;
 const resolve=`
  uniform sampler2D source,nearLight,broadLight,mistLight;
- uniform float amount,canalTone;
+ uniform float amount,canalTone,now;
+ uniform sampler2D grain;
  varying vec2 tc;
  void main(){
    vec3 image=texture2D(source,tc).rgb;
@@ -55,7 +56,27 @@ const resolve=`
    vec3 c=1.-(1.-sharp)*exp(-flux*1.03);
    c+=.071*near;
    c*=1.-smoothstep(.06,.571,edge)*.237;
-   if(canalTone>7.5){
+   if(canalTone>10.5){
+     vec3 metal=clamp((image-.014)*1.062,0.,1.);
+     vec3 light=amount*(near*.581+wide*.54+haze*.682);
+     c=mix(image,1.-(1.-metal)*exp(-light),amount);
+     c*=1.-.232*smoothstep(.052,.57,edge);
+   }else if(canalTone>9.5){
+     vec3 ink=clamp((image-.026)*1.084,0.,1.);
+     c=1.-(1.-ink)*exp(-(.425*near+.402*wide+.535*haze));
+     c*=1.-.265*smoothstep(.06,.564,edge);
+   }else if(canalTone>8.5){
+     // Irregular vertical refraction above the flats. Leave the near
+     // carriage and ties sharp as they pass under the camera.
+     vec2 st=vec2(tc.x*.696,tc.y*1.871)+vec2(.009,-.049)*now;
+     vec2 heat=texture2D(grain,st).ga-.5;
+     float band=exp(-103.*(tc.y-.514)*(tc.y-.514));
+     float amount=band*(.58+.42*smoothstep(.043,.266,abs(tc.x-.5)));
+     vec3 plate=texture2D(source,tc+amount*heat*vec2(.00164,.00414)).rgb;
+     vec3 pigment=clamp((plate-.026)*1.064,0.,1.);
+     c=1.-(1.-pigment)*exp(-(.218*near+.177*wide+.195*haze)*vec3(1.,.849,.734));
+     c*=1.-.261*smoothstep(.079,.592,edge);
+   }else if(canalTone>7.5){
      vec3 deep=clamp((image-.016)*1.047,0.,1.);
      c=1.-(1.-deep)*exp(-(.48*near+.526*wide+.64*haze));
      c*=1.-.33*smoothstep(.035,.542,edge);
@@ -110,7 +131,7 @@ export class Radiance {
    const program=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
    this.down=program(down);this.blur=program(blur);this.resolve=program(resolve);
    this.lens=program(foldLens);this.heat=program(heatLens);
-   u.grain=view.u.grain;u.solar=view.u.solar;u.flare=view.u.flare;
+   u.now=view.u.now;u.grain=view.u.grain;u.solar=view.u.solar;u.flare=view.u.flare;
    u.resolution=view.u.resolution;u.passTime=view.u.passTime;
    u.spine={value:new T.Vector4()};
    const plane=this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),this.down);
@@ -146,7 +167,7 @@ export class Radiance {
      u.source.value=input.texture;
      this.mesh.material=mat;r.setRenderTarget(target);r.render(this.scene,view.camera);
    };
-   u.canalTone.value=route.caverns?8:route.junction?7:route.moon?6:route.sun?5:view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
+   u.canalTone.value=route.magitech?11:route.library?10:route.oilfield?9:route.caverns?8:route.junction?7:route.moon?6:route.sun?5:view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
    let prev=source;
    for(const {ratio,front,back} of this.levels){
      u.threshold.value=prev===source?1:0;

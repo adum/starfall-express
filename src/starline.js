@@ -16,10 +16,13 @@ export const tourLength=paths[0].length;
 export function encounter(n){
  const tour=floor(n/tourLength);
  const plan=tour===0?0:tour===1?1:2+floor(hash(tour,9246,2)*4)%4;
- // The ten-flight tours shift by half a cycle on each lap. Pick the phase
- // once per tour so even one straddling two laps stays complete.
+ // A 35-stop circuit already offsets each departure by five. Another
+ // five would cancel it and repeat the same passage on the next lap.
+ // Pick a single shift for the whole tour, including one that crosses
+ // a lap boundary, so each group still contains all ten passages.
  const lap=floor(tour*tourLength/circuit);
- return paths[plan][mod(n+5*lap,tourLength)];
+ const shift=mod(circuit,tourLength)===5?4:5;
+ return paths[plan][mod(n+shift*lap,tourLength)];
 }
 // Deep sky, two emission colours, rim light, key light, reflected ambient light.
 export const palettes=[

@@ -15,9 +15,13 @@ import {sunTurn,sunRise,sunView} from './sun-line.js';
 import {junctionTurn,junctionRise,junctionSpeed,junctionShift,junctionView} from './junction/line.js';
 import {moonTurn,moonRise,moonView} from './moon-line.js';
 import {laundryView} from './laundry/line.js';
+import {mountainTurn,mountainPitch,mountainView} from './mountain/line.js';
+import {tunnelBend,muralView} from './magitech/line.js';
+import {libraryTurn,libraryView} from './library/line.js';
+import {basinTurn,basinView} from './oilfield/line.js';
 import {cavernTurn,cavernView} from './caverns/line.js';
 import {jungleTurn,jungleView} from './jungle/line.js';
-import {inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
+import {inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
 import {hallTurn,hallShift,hallSpeed,timeInHall} from './meridian-base.js';
 import {capeTurn} from './headlands.js';
 import {gutterTurn,lockShift,lockSpeed,wickView} from './wick-route.js';
@@ -60,8 +64,8 @@ export function timeline(t){
  return {world:w+k,flight:w,sec,age,s:d,raw:s,v:junction?junctionSpeed(sec):maw?mawSpeed(sec):rift?rumbleSpeed(sec):palace?pianoSpeed(sec):reef?reefSpeed(sec):vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,submerged,
     seal:smooth(.425,5.241,cam),deploy:smooth(.064,1.028,cam),tunnel,fold:lens,
     fire:submerged?windowed(27.14,27.64,32.16,32.85,sec):windowed(23.25,24.3,32.2,35.85,sec),
-    space:submerged?windowed(561,680,950,1062,s):windowed(513,680,950,1110,s),
-    high:submerged?windowed(528,626,1008,1106,s):windowed(466,619,1015,1155,s),
+    space:inMountain(w+k)?windowed(513,680,952,1046,s):submerged?windowed(561,680,950,1062,s):windowed(513,680,950,1110,s),
+    high:inMountain(w+k)?windowed(466,619,976,1075,s):submerged?windowed(528,626,1008,1106,s):windowed(466,619,1015,1155,s),
     passage:windowed(467,570,1035,1155,s),t};
 }
 function heading(s,i) {
@@ -70,6 +74,10 @@ function heading(s,i) {
  let phase=n===0 ? 0 : sin(n*9.41+.44)*9.25+sin(n*5.736);
  let a=sin(d*.02035+phase-.79)*.525+.132*sin(d*.0375-1.62-phase*.3);
  if(inLaundry(n))a=0;
+ if(inMountain(n))a=mountainTurn(d);
+ if(inMagitech(n))a=tunnelBend(d);
+ if(inLibrary(n))a=libraryTurn(d);
+ if(inOilfield(n))a=basinTurn(d);
  if(inCaverns(n))a=cavernTurn(d);
  if(inJungle(n))a=jungleTurn(d);
  if(inJunction(n))a=junctionTurn(d);
@@ -95,26 +103,28 @@ function heading(s,i) {
  let air=.295*sin((s+37)*TAU/LEG*2)+.115*sin((s-90)*TAU/LEG);
  return mix(air,a,edge)+airBend(s,i);
 }
-function pitch(s){
+function pitch(s,index){
  let l=mod(s,LEG),k=min(l,2*HALFWAY-l);
- return .87*smooth(428,567,k)*smooth(792,627,k)*(l>HALFWAY?-1:1);
+ const flight=.87*smooth(428,567,k)*smooth(792,627,k)*(l>HALFWAY?-1:1);
+ const leg=floor((s+384)/LEG);
+ return inMountain(index+leg)?mountainPitch(s-LEG*leg,flight):flight;
 }
 export class Route {
  constructor(index){
-   this.caverns=inCaverns(index);this.laundry=inLaundry(index);this.jungle=inJungle(index);
+   this.mountain=inMountain(index);this.magitech=inMagitech(index);this.library=inLibrary(index);this.oilfield=inOilfield(index);this.caverns=inCaverns(index);this.laundry=inLaundry(index);this.jungle=inJungle(index);
    this.junction=inJunction(index);this.moon=inMoon(index);this.sun=inSun(index);this.embers=inEmbers(index);this.castle=inCastle(index);this.maw=inMaw(index);this.rumble=inRumble(index);this.piano=inPiano(index);this.reef=inReef(index);
    this.index=index;this.vale=inVale(index);this.squall=inSquall(index);this.dunes=inDunes(index);this.works=inWorks(index);this.bella=inBellamar(index);this.city=inCity(index);this.blizzard=inBlizzard(index);this.atlantic=inAtlantic(index);this.station=inMeridian(index);this.sewer=inSewer(index);
    this.points=[];
    const pt=this.points;
    const at=(s,p)=>{
-     const land=this.caverns||this.laundry||this.jungle||this.embers||this.castle||this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
+     const land=this.mountain||this.magitech||this.library||this.oilfield||this.caverns||this.laundry||this.jungle||this.embers||this.castle||this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
      return place(p,0,this.junction?junctionRise(s):this.moon?moonRise(s):this.sun?sunRise(s):this.reef?reefRise(s):this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
    };
    pt[904]=at(0,v());
    for(let sign of [-1,1]){
      let p=v(),end=sign>0?1380:904;
      for(let k=1;k<=end;k++){
-       let l=sign*(k-.5),yaw=heading(l,index),tilt=pitch(l);
+       let l=sign*(k-.5),yaw=heading(l,index),tilt=pitch(l,index);
        p.x+=sign*sin(yaw)*cos(tilt);
        p.y+=sign*sin(tilt);
        p.z-=sign*cos(yaw)*cos(tilt);
@@ -196,6 +206,10 @@ export function follow(camera,route,state,aspect){
  }
  const coast=route.bella&&bellamarView(camera,target,route,state,aspect,narrow,portrait);
  const laundry=route.laundry&&laundryView(camera,target,route,state,aspect,narrow,portrait);
+ const ascent=route.mountain&&mountainView(camera,target,route,state,aspect,narrow,portrait);
+ const mural=route.magitech&&muralView(camera,target,route,state,aspect,narrow,portrait);
+ const reading=route.library&&libraryView(camera,target,route,state,aspect,narrow,portrait);
+ const basin=route.oilfield&&basinView(camera,target,route,state,aspect,narrow,portrait);
  const cave=route.caverns&&cavernView(camera,target,route,state,aspect,narrow,portrait);
  const jungle=route.jungle&&jungleView(camera,target,route,state,aspect,narrow,portrait);
  const junction=route.junction&&junctionView(camera,target,route,state,aspect,narrow);
@@ -215,12 +229,16 @@ export function follow(camera,route,state,aspect){
  camera.lookAt(target);
  const curve=cross(dir(route.at(s-5),route.at(s+7)),dir(route.at(s+16),route.at(s+28))).y;
  const roll=-(.075-.049*cape)*curve+fire*(sin(t*13)+sin(t*33))*.00092;
- camera.rotateZ(junction?roll*(1-junction.mixin):roll);
+ camera.rotateZ(ascent?roll*(1-ascent.mixin):junction?roll*(1-junction.mixin):roll);
  if(tunnel)camera.rotateZ(tunnel*.148*sin((state.raw-entry)*.026-.643));
  camera.fov=max(52.55+hall*(23.268+.13*narrow)-clock*2.384+2.144*gaze+storm*3.65+smooth(1,.48,aspect)*10-parlor*mix(2.66,5.746,smooth(.826,1.315,aspect)),Math.atan((.326+.115*hall)/aspect)*360/PI)+boost*4.15+state.seal*2.82-door*4.33+1.915*portrait*state.deploy;
  if(cape)camera.fov=mix(camera.fov,max(53.312+5.23*narrow+8*portrait,Math.atan(.486/aspect)*360/PI),cape);
  if(coast)camera.fov=mix(camera.fov,coast.fov,coast.mixin);
  if(laundry)camera.fov=mix(camera.fov,laundry.fov,laundry.mixin);
+ if(ascent)camera.fov=mix(camera.fov,ascent.fov,ascent.mixin);
+ if(mural)camera.fov=mix(camera.fov,mural.fov,mural.mixin);
+ if(reading)camera.fov=mix(camera.fov,reading.fov,reading.mixin);
+ if(basin)camera.fov=mix(camera.fov,basin.fov,basin.mixin);
  if(cave)camera.fov=mix(camera.fov,cave.fov,cave.mixin);
  if(jungle)camera.fov=mix(camera.fov,jungle.fov,jungle.mixin);
  if(junction)camera.fov=mix(camera.fov,junction.fov,junction.mixin);

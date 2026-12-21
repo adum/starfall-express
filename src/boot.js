@@ -1,6 +1,6 @@
 import {T,v,sin,cos,PI,clamp,max,min} from './math.js';
 import {makeUniforms,planetFor} from './weather.js';
-import {circuit,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
+import {circuit,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
 import {SECONDS,timeline} from './track.js';
 import {encounter,wormhole,fold} from './starline.js';
 import {switcher,still,dissolve} from './switcher.js';
@@ -16,13 +16,13 @@ const preview=params.get('preview')==='1';
 const target=preview?null:params.get('world');
 const transition=!preview&&!target&&params.get('transition');
 const warp=transition==='fold'?fold:transition==='wormhole'?wormhole:null;
-if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw','castle','embers','sun','moon','junction','laundry','jungle','caverns'].includes(target)){
+if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw','castle','embers','sun','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain'].includes(target)){
  const poster=document.getElementById('opening');
  for(const source of poster.querySelectorAll('source'))source.remove();
  // Open on the approach to preserve the reveal of the main landmarks.
  let image=warp?transition:target;
- if(['maw','castle','moon','junction','laundry','jungle','caverns'].includes(target))image+='-arrival';
- if(['junction','laundry','jungle','caverns'].includes(target)&&innerWidth/innerHeight<.7)image=target+'-portrait';
+ if(['maw','castle','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain'].includes(target))image+='-arrival';
+ if(['junction','laundry','jungle','caverns','oilfield','library','magitech','mountain'].includes(target)&&innerWidth/innerHeight<.7)image=target+'-portrait';
  poster.querySelector('img').src='./assets/'+image+'.webp';
 }
 const canvas=document.getElementById('ride');
@@ -52,7 +52,7 @@ async function launch(){
  const audio=preview?null:new Soundtrack(sound,bank);
  if(!preview)journey.stock.saloon.greet(canvas,view,audio);
  // Allow time to see the entrance as the train comes down from orbit.
- const arrival=i=>i?i*SECONDS+(inCaverns(i)?-1.63:inLaundry(i)?-1.96:inJungle(i)?-2.22:inJunction(i)?-2.47:inMoon(i)?-2.24:inSun(i)?-2.34:inEmbers(i)?-1.92:inCastle(i)?-2.42:inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const arrival=i=>i?i*SECONDS+(inMountain(i)?-3.24:inMagitech(i)?-1.98:inLibrary(i)?-1.87:inOilfield(i)?-2.28:inCaverns(i)?-1.63:inLaundry(i)?-1.96:inJungle(i)?-2.22:inJunction(i)?-2.47:inMoon(i)?-2.24:inSun(i)?-2.34:inEmbers(i)?-1.92:inCastle(i)?-2.42:inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
  const requested=target==='junction'&&params.get('view');
  let stationView=requested==='trains'||requested==='locals'?requested:'';
  const entry=i=>stationView?i*SECONDS+stationStart:arrival(i);

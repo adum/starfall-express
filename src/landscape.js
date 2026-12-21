@@ -22,6 +22,10 @@ import {stormCape} from './cape.js';
 import {voxelVale} from './voxel.js';
 import {pearlReef} from './seafloor.js';
 import {starLaundry} from './laundry.js';
+import {mountLarkspur} from './mountain.js';
+import {muralEngine} from './magitech.js';
+import {infiniteLibrary} from './library.js';
+import {redrock} from './oilfield.js';
 import {glimmergill} from './caverns.js';
 import {sleepingCourt} from './jungle.js';
 import {elsewhere} from './junction.js';
@@ -35,7 +39,7 @@ import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill,redrock,infiniteLibrary,muralEngine,mountLarkspur];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.

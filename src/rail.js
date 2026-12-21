@@ -2,6 +2,10 @@ import {T,v,axisY,axisZ,sin,cos,sqrt,TAU,PI,abs,min,max,round,floor,clamp,smooth
 import {Shape} from './shape.js';
 import {valeSpan} from './voxel-line.js';
 import {laundrySpan} from './laundry/line.js';
+import {rackBed} from './mountain/viaduct.js';
+import {dynamoBed} from './magitech/line.js';
+import {libraryBed} from './library/line.js';
+import {oilBed} from './oilfield/line.js';
 import {pitProps} from './caverns/line.js';
 import {causeway} from './jungle/line.js';
 import {junctionSpan} from './junction/line.js';
@@ -176,12 +180,15 @@ export class Railway {
    for(let start=-480;start<1152;start+=48){
      let b=rails(this.route,start,start+48);
      let mesh=b.mesh(this.mat,this.root);
+     // The orbital ramp fades in during launch. Its long shadow must
+     // not be baked across the distant hills before the track is lit.
+     if(this.route.mountain&&(start< -96||start>=432))mesh.userData.mobile=true;
      if(this.route.junction)deckClearance(mesh);
      this.parts.push([start,start+48,mesh]);
      yield;
    }
    let r=rng(this.route.index*153+3460);
-   const extended=this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
+   const extended=this.route.mountain||this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
    const first=extended?-96:this.route.castle||this.route.index===0?-48:0;
    for(let start=first;start<(this.route.castle?480:432);start+=48){
      const b=new Shape();
@@ -199,6 +206,10 @@ export class Railway {
            }
          }
        }else if(this.route.laundry)laundrySpan(b,this.route,s,strip);
+       else if(this.route.mountain)rackBed(b,this.route,s,strip);
+       else if(this.route.magitech)dynamoBed(b,this.route,s,strip);
+       else if(this.route.library)libraryBed(b,this.route,s,strip);
+       else if(this.route.oilfield)oilBed(b,this.route,s,strip,r);
        else if(this.route.caverns)pitProps(b,this.route,s,strip);
        else if(this.route.jungle)causeway(b,this.route,s,strip,r);
        else if(this.route.junction)junctionSpan(b,this.route,s,strip);
@@ -231,7 +242,9 @@ export class Railway {
    }
  }
  update(s){
-   const behind=this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.castle?96:34;
-   for(let [a,b,m] of this.parts)m.visible=b>s-behind&&a<s+382;
+   // Both turns of the mountain line share one field of view.
+   const loop=this.route.mountain&&s> -315&&s<647;
+   const behind=this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.castle?96:34;
+   for(let [a,b,m] of this.parts)m.visible=(loop&&b> -224&&a<624)||b>s-behind&&a<s+382;
  }
 }
