@@ -12,6 +12,10 @@ import {deckV,deckF,footV,footF} from './junction/terminal/paving.js';
 import {filmV,filmF} from './junction/photograph/film.js';
 import {threadV,threadF} from './junction/terminal/comet.js';
 import {dyes} from './junction/palette.js';
+import {dishLight} from './petri/light.js';
+import {nightLight,nightWater} from './lanterns/light.js';
+import {whaleLight,switchLight} from './skywhale/light.js';
+import {arcadeLight} from './arcade/light.js';
 import {mountainLight,alpineSun,lakeLayer} from './mountain/light.js';
 import {engineLight} from './magitech/light.js';
 import {inkLight} from './library/light.js';
@@ -223,6 +227,20 @@ const frag=`
    ${inkLight}
    ${engineLight}
    ${mountainLight}
+   ${arcadeLight}
+   ${whaleLight}
+   ${nightLight}
+   ${dishLight}
+   #ifndef ROCK
+     if(coma.w>0.){
+       vec3 ray=coma.xyz-P;
+       float intensity=coma.w/(1.+.000084*dot(ray,ray));
+       vec3 sunward=normalize(ray);
+       float scatter=.17*sat(dot(n,sunward))+.14*back;
+       float halo=pow(sat(dot(refl,sunward)),6.);
+       color+=cold*intensity*(scatter+.48*gloss*halo)*(1.-glow);
+     }
+   #endif
    if(tunnel>0.){
      float band=.5+.5*sin(passTime*3.29+3.72*refl.x+2.*refl.y);
      vec3 glowColor=mix(cold,vec3(.989,.231,.787),band);
@@ -234,6 +252,11 @@ const frag=`
      color=mix(color,railLight*1.178+.116,space*glow*smoothstep(.19,.61,base.b-base.r)*.893);
      float d=length(eye-P);
      float fade=1.-smoothstep(mix(158.,99.,high),mix(323.,201.,high),d);
+     ${switchLight}
+     if(biome==39.)fade*=1.-smoothstep(426.,453.,-P.z)*(1.-smoothstep(21.978,24.216,lanterns.x))*(1.-high);
+     if(biome==37.){
+       fade*=1.-smoothstep(438.,474.,-P.z)*(1.-smoothstep(21.456,24.137,arcade.x))*(1.-high);
+     }
      if(biome==36.){
        float local=phase>816.?phase-1200.:phase;
        float approach=smoothstep(58.,82.,P.z)*smoothstep(-19.,51.,local);
@@ -311,6 +334,7 @@ const waterFrag=`
    float lit=shadow(shade,.8,P);
    col*=.69+.31*lit+.13*rip;
    ${lagoon}
+   ${nightWater}
    col=mix(col,surface,(.22+.55*fres)*(.80+.2*useMirror));
    if(biome==0.){
      // Clear water over pale sand. Current swirls break the reflected
@@ -425,6 +449,7 @@ export class Renderer {
    plane.renderOrder=2;
    this.misc.add(plane);
    this.scale=1;this.frame=0;
+   this.localLinks=new Map();
    this.frustum=new T.Frustum();
    this.clip=new T.Matrix4();
  }
@@ -467,22 +492,36 @@ export class Renderer {
  }
  prepareVoyage(){
    const step=this.departure;
+   if(!step&&!this.localLinks.size)return;
+   // Keep a canceled destination alive until ANGLE has finished its
+   // asynchronous links. A quick return can reuse the same programs.
+   for(const [world,job] of this.localLinks){
+     if(job===step?.change||!this.linked(job.link))continue;
+     for(const m of job.refs.values())m.dispose();
+     this.localLinks.delete(world);
+   }
    if(!step||this.frame<3)return;
    if(!step.wait){
      step.wait=this.linkSet(step.refs);
      step.wait.queue.push(...this.compileWeather([],[this.tides]).queue);
-   }else if(this.linked(step.wait))this.sail();
+   }else if(step.linkedAt===undefined){
+     // ANGLE can finish linking the shared lighting program while
+     // the driver is still preparing its first draw. Keep drawing
+     // with the local shader during that last stretch on every stop.
+     if(this.linked(step.wait))step.linkedAt=this.frame;
+   }else if(this.frame-step.linkedAt>=48)this.sail();
  }
  // A very early trip through the picker need only wait for its destination.
- // Drop a superseded request immediately, just like the scenery generator.
  express(world){
    const step=this.departure;
    if(!step)return;
-   if(step.change)for(let m of step.change.refs.values())m.dispose();
    step.change=null;
    if(step.active===world)return;
-   const refs=this.climateSet(step.refs,world);
-   step.change={world,refs,link:this.linkSet(refs)};
+   if(!this.localLinks.has(world)){
+     const refs=this.climateSet(step.refs,world);
+     this.localLinks.set(world,{world,refs,link:this.linkSet(refs)});
+   }
+   step.change=this.localLinks.get(world);
  }
  applyClimate(refs){
    for(let [m,other] of refs){
@@ -502,8 +541,7 @@ export class Renderer {
  }
  sail(){
    if(!this.departure)return;
-   const {refs,change}=this.departure;
-   if(change)for(let m of change.refs.values())m.dispose();
+   const {refs}=this.departure;
    this.voyageMaterials=[...refs.values()];
    this.applyClimate(refs);this.departure=null;
  }
@@ -513,6 +551,8 @@ export class Renderer {
    this.batches?.userData.picture?.release();
    this.batches?.userData.printed?.dispose();
    this.sail();
+   for(const job of this.localLinks.values())for(const m of job.refs.values())m.dispose();
+   this.localLinks.clear();
    for(let m of this.voyageMaterials||[])m.dispose();
    this.voyageMaterials=null;
    this.glow?.release(true);
@@ -530,7 +570,11 @@ export class Renderer {
    this.junctionLink=null;
    if(this.flowstone)materials.add(this.flowstone);
    if(this.waterfall)materials.add(this.waterfall);
-   this.mountainLink=null;
+   this.dishLink=this.lanternLink=this.whaleLink=this.arcadeLink=this.mountainLink=null;
+   if(this.dishFX)for(const m of Object.values(this.dishFX))materials.add(m);
+   if(this.lanternFX)for(const m of Object.values(this.lanternFX))materials.add(m);
+   if(this.whaleFX)for(const m of Object.values(this.whaleFX))materials.add(m);
+   if(this.arcadeFX)for(const m of Object.values(this.arcadeFX))materials.add(m);
    this.cavernLink=this.oilLink=this.libraryLink=this.magitechLink=null;
    if(this.magitechFX)for(const m of Object.values(this.magitechFX))materials.add(m);
    if(this.libraryFX)for(const m of Object.values(this.libraryFX))materials.add(m);
@@ -558,6 +602,57 @@ export class Renderer {
    }
    for(const map of maps)map.dispose();
    for(const target of [this.shadows,this.farDepth,this.mirror])target.dispose();
+ }
+ compileDish(programs){
+   if(this.dishLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   const {down,blur,resolve}=this.glow;
+   const fixed=[down,blur,resolve],instances=[];
+   this.dishFX??={};
+   for(const [name,{vs,fs,options,instanced}] of Object.entries(programs)){
+     const m=this.dishFX[name]??=material(this.u,atmosphere+vs,atmosphere+fs,{defines:{ON_LAND:'40.0'},...options});
+     (instanced?instances:fixed).push(m);
+   }
+   this.dishLink=this.compileWeather(fixed,instances);
+ }
+ compileLanterns(programs){
+   if(this.lanternLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   const {down,blur,resolve}=this.glow;
+   if(!this.lanternFX){
+     this.lanternFX={};
+     for(const [name,{vs,fs,options}] of Object.entries(programs)){
+       this.lanternFX[name]=material(this.u,atmosphere+vs,atmosphere+fs,{defines:{ON_LAND:'39.0'},...options});
+     }
+   }
+   const {silk,...fixed}=this.lanternFX;
+   this.lanternLink=this.compileWeather([down,blur,resolve,...Object.values(fixed)],[silk]);
+ }
+ compileWhale(programs){
+   if(this.whaleLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   const {down,blur,resolve}=this.glow;
+   if(!this.whaleFX){
+     this.whaleFX={};
+     for(const [name,{vs,fs,uniforms,options}] of Object.entries(programs)){
+       const lighting=name==='skin'?atmosphere+shadows:atmosphere;
+       this.whaleFX[name]=material({...this.u,...uniforms},atmosphere+vs,lighting+fs,options);
+     }
+   }
+   this.whaleLink=this.compileWeather([down,blur,resolve,...Object.values(this.whaleFX)]);
+ }
+ compileArcade(programs){
+   if(this.arcadeLink)return;
+   if(!this.glow)this.glow=new Radiance(this);
+   const {down,blur,resolve}=this.glow;
+   if(!this.arcadeFX){
+     this.arcadeFX={};
+     for(const [name,{vs,fs,uniforms,options}] of Object.entries(programs)){
+       this.arcadeFX[name]=material({...this.u,...uniforms},vs,fs,options);
+     }
+   }
+   const {vectors,...flat}=this.arcadeFX;
+   this.arcadeLink=this.compileWeather([down,blur,resolve,...Object.values(flat)],[vectors]);
  }
  compileMountain(vs,fs){
    if(this.mountainLink)return;
@@ -740,7 +835,7 @@ export class Renderer {
    }
    if(route.station&&this.lettering!==2)return false;
    if(route.sewer&&this.canalType!==1)return false;
-   const link=route.mountain?this.mountainLink:route.magitech?this.magitechLink:route.library?this.libraryLink:route.oilfield?this.oilLink:route.caverns?this.cavernLink:route.junction?this.junctionLink:route.moon?this.moonLink:route.sun?this.sunLink:route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
+   const link=route.petri?this.dishLink:route.lanterns?this.lanternLink:route.skywhale?this.whaleLink:route.arcade?this.arcadeLink:route.mountain?this.mountainLink:route.magitech?this.magitechLink:route.library?this.libraryLink:route.oilfield?this.oilLink:route.caverns?this.cavernLink:route.junction?this.junctionLink:route.moon?this.moonLink:route.sun?this.sunLink:route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
    if(!link)return true;
    if(route.sewer&&!route.printed){
      this.renderer.initTexture(this.wickFX.enamel.uniforms.enamelArt.value);
@@ -762,7 +857,7 @@ export class Renderer {
      queue.pop();
      // Collect input locations before the first large shadow map is submitted.
      // The driver would otherwise wait on that entire draw to read the log.
-     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall||route.caverns||route.oilfield||route.library||route.magitech){
+     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall||route.caverns||route.oilfield||route.library||route.magitech||route.arcade||route.skywhale||route.lanterns||route.petri){
        shader.getUniforms();
        shader.getAttributes();
        return queue.length===0;
@@ -859,10 +954,10 @@ export class Renderer {
    if(this.baked!==route.index && this.batches?.visible)this.bake(route,this.batches.parent);
    // The rockets, gantries and excavators sit either side of the line.
    // Keep their moving shadows in the near map until we pass them.
-   const width=route.moon?95:58;
+   const width=route.skywhale?86:route.moon?95:58;
    if(sunCam.right!==width){
      sunCam.right=width;sunCam.left=-width;
-     sunCam.top=route.moon?73:54;sunCam.bottom=-sunCam.top;
+     sunCam.top=route.skywhale?74:route.moon?73:54;sunCam.bottom=-sunCam.top;
      sunCam.updateProjectionMatrix();
    }
    const center=route.at(state.s+(route.moon?49:19));
@@ -879,8 +974,8 @@ export class Renderer {
    renderer.setRenderTarget(this.shadows);
    // Layer 1 keeps solid roofs and Oona's small facial features from
    // casting shadows on the moving characters.
-   const under=route.magitech||route.library||route.caverns||route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
-   if(under)sunCam.layers.disable(1);else sunCam.layers.enable(1);
+   const under=route.arcade||route.magitech||route.library||route.caverns||route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
+   if(under||route.skywhale)sunCam.layers.disable(1);else sunCam.layers.enable(1);
    this.select(sunCam,under?86:route.moon?201:141);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;this.misc.visible=true;
    const platform=this.batches?.userData.platform;
@@ -914,7 +1009,7 @@ export class Renderer {
    water.visible=(this.hasSea!==false||flooded)&&state.high<.98;
    if(route.junction)this.batches?.userData.picture?.expose(this,state);
    if(route.squall&&state.high<.999)this.stormCore.paint(this);
-   const glow=(route.magitech||route.library||route.oilfield||route.caverns||route.junction||route.moon||route.sun||route.maw||route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
+   const glow=(route.petri||route.lanterns||route.skywhale||route.arcade||route.magitech||route.library||route.oilfield||route.caverns||route.junction||route.moon||route.sun||route.maw||route.piano||route.city||route.sewer||route.works||route.dunes||route.squall)&&state.high<.982;
    if(this.folding&&!state.fold)this.glow.release();
    this.folding=state.fold>0;
    const page=route.laundry&&!this.folding&&this.batches?.userData.printed;
@@ -925,7 +1020,7 @@ export class Renderer {
    }else{
      if(!printed)renderer.setRenderTarget(null);
    }
-   this.select(camera,route.magitech?(this.tile?144:202):route.library?(this.tile?154:209):route.oilfield?(this.tile?468:578):route.caverns?(this.tile?148:194):route.junction?(this.tile?485:723):route.squall?(this.tile?270:365):route.works?(this.tile?218:310):route.sewer?((camera.position.z>24||camera.position.z< -273)?489:278):route.blizzard?212:route.station?(this.tile?423:534):this.tile?336:415);renderer.render(scene,camera);
+   this.select(camera,route.petri?670:route.lanterns?545:route.skywhale?1250:route.magitech?(this.tile?144:202):route.library?(this.tile?154:209):route.oilfield?(this.tile?468:578):route.caverns?(this.tile?148:194):route.junction?(this.tile?485:723):route.squall?(this.tile?270:365):route.works?(this.tile?218:310):route.sewer?((camera.position.z>24||camera.position.z< -273)?489:278):route.blizzard?212:route.station?(this.tile?423:534):this.tile?336:415);renderer.render(scene,camera);
    if(printed)page.finish(this);
    if(this.folding)this.glow.distort(this,route,state);
    else if(glow)this.glow.finish(this,state,route);

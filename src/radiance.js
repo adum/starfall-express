@@ -12,6 +12,7 @@ const down=`
  uniform sampler2D source;
  uniform vec2 stepUV;
  uniform float threshold,canalTone;
+ uniform vec4 arcade;
  varying vec2 tc;
  vec3 glow(vec2 p){
    vec3 c=texture2D(source,p).rgb;
@@ -19,6 +20,16 @@ const down=`
    float t=smoothstep(.46+.119*min(1.,canalTone),.957+.036*min(1.,canalTone),peak);
    if(canalTone>5.5)t=smoothstep(.739,1.,peak);
    else if(canalTone>4.5)t=smoothstep(.381,.959,c.g+.144*c.b);
+   if(canalTone>14.5){
+     t=smoothstep(.57,.976,peak);
+   }else if(canalTone>13.5){
+     t=smoothstep(.659,1.,peak)*(.56+.44*c.r);
+   }else if(canalTone>12.5){
+     t*=1.-.82*min(c.r,min(c.g,c.b));
+   }else if(canalTone>11.5){
+     float day=smoothstep(6.72,7.91,arcade.x)*(1.-smoothstep(13.08,14.88,arcade.x));
+     t*=1.-day*.837-.127*min(c.r,min(c.g,c.b));
+   }
    return mix(c,c*c*t,threshold);
  }
  void main(){
@@ -56,7 +67,28 @@ const resolve=`
    vec3 c=1.-(1.-sharp)*exp(-flux*1.03);
    c+=.071*near;
    c*=1.-smoothstep(.06,.571,edge)*.237;
-   if(canalTone>10.5){
+   if(canalTone>14.5){
+     // A dark-field halo around the transparent cell walls.
+     vec3 base=clamp((image-.014)*1.057,0.,1.);
+     c=1.-(1.-base)*exp(-(.284*near+.316*wide+.322*haze));
+     c*=1.-.287*smoothstep(.064,.536,edge);
+   }else if(canalTone>13.5){
+     vec3 warm=near*.54+wide*.47+haze*.63;
+     c=1.-(1.-clamp((image-.013)*1.058,0.,1.))*exp(-warm*vec3(1.07,1.,.93));
+     c*=1.-.214*smoothstep(.066,.58,edge);
+   }else if(canalTone>12.5){
+     // Lift only specular glints and the blue light of the markings.
+     c=pow(clamp((image-.013)*1.019,0.,1.),vec3(1.038,1.032,1.009));
+     c=1.-(1.-c)*exp(-.203*near-.154*wide-.123*haze);
+     c*=1.-.147*smoothstep(.073,.568,edge);
+   }else if(canalTone>11.5){
+     // Phosphor bloom with a fine stationary shadow mask. Keep the
+     // outline of each sprite crisp and the deep blue blacks intact.
+     vec3 lamp=.52*near+.463*wide+.588*haze;
+     c=1.-(1.-clamp((image-.008)*1.027,0.,1.))*exp(-lamp);
+     c*=1.-.223*smoothstep(.092,.571,edge);
+     c*=1.-.058*mod(floor(gl_FragCoord.y),2.);
+   }else if(canalTone>10.5){
      vec3 metal=clamp((image-.014)*1.062,0.,1.);
      vec3 light=amount*(near*.581+wide*.54+haze*.682);
      c=mix(image,1.-(1.-metal)*exp(-light),amount);
@@ -131,7 +163,7 @@ export class Radiance {
    const program=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
    this.down=program(down);this.blur=program(blur);this.resolve=program(resolve);
    this.lens=program(foldLens);this.heat=program(heatLens);
-   u.now=view.u.now;u.grain=view.u.grain;u.solar=view.u.solar;u.flare=view.u.flare;
+   u.arcade=view.u.arcade;u.now=view.u.now;u.grain=view.u.grain;u.solar=view.u.solar;u.flare=view.u.flare;
    u.resolution=view.u.resolution;u.passTime=view.u.passTime;
    u.spine={value:new T.Vector4()};
    const plane=this.mesh=new T.Mesh(new T.PlaneGeometry(2,2),this.down);
@@ -167,7 +199,7 @@ export class Radiance {
      u.source.value=input.texture;
      this.mesh.material=mat;r.setRenderTarget(target);r.render(this.scene,view.camera);
    };
-   u.canalTone.value=route.magitech?11:route.library?10:route.oilfield?9:route.caverns?8:route.junction?7:route.moon?6:route.sun?5:view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
+   u.canalTone.value=route.petri?15:route.lanterns?14:route.skywhale?13:route.arcade?12:route.magitech?11:route.library?10:route.oilfield?9:route.caverns?8:route.junction?7:route.moon?6:route.sun?5:view.u.biome.value===19?4:view.u.biome.value===18?3:view.u.biome.value===17?2:view.u.biome.value===16?1:0;
    let prev=source;
    for(const {ratio,front,back} of this.levels){
      u.threshold.value=prev===source?1:0;

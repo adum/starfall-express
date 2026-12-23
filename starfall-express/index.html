@@ -184,6 +184,7 @@
       background:linear-gradient(transparent,rgba(3,12,25,.76) calc(100% - 18px),rgba(3,12,25,.92));
     }
     #switcher .stop::after { content:""; position:absolute; inset:0; border:1px solid #fff9e921; border-radius:inherit }
+    #worlds .stops .stop.pending::before { background-image:none }
     #switcher .stop[aria-current=true]::after { border:2px solid var(--gold) }
     #switcher .stop svg {
       position:absolute; top:6px; right:6px; padding:2px; color:#0b233c; background:var(--gold); border-radius:50%;
@@ -191,6 +192,18 @@
     }
     #switcher .stop[data-world=laundry]::before {
       background:url("./assets/laundry.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=petri]::before {
+      background:url("./assets/petri.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=lanterns]::before {
+      background:url("./assets/lanterns.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=skywhale]::before {
+      background:url("./assets/skywhale.webp") center / cover no-repeat;
+    }
+    #switcher .stop[data-world=arcade]::before {
+      background:url("./assets/arcade.webp") center / cover no-repeat;
     }
     #switcher .stop[data-world=mountain]::before {
       background:url("./assets/mountain.webp") center / cover no-repeat;

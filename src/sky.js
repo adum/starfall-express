@@ -1,5 +1,9 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
 import {alpineClouds} from './mountain/air.js';
+import {stageSky} from './petri/light.js';
+import {nightSky} from './lanterns/light.js';
+import {whaleSky} from './skywhale/light.js';
+import {arcadeSky} from './arcade/light.js';
 import {mountainSky,lakeLayer} from './mountain/light.js';
 import {engineSky} from './magitech/light.js';
 import {inkSky} from './library/light.js';
@@ -20,7 +24,7 @@ import {material} from './render.js';
 import {atlanticSky} from './cape-light.js';
 import {skyScenes} from './alien-light.js';
 import {binarySky} from './lodestar-light.js';
-import {deepSky,surfaceFromOrbit} from './deepsky.js';
+import {deepSky,surfaceFromOrbit,orbitalLimb} from './deepsky.js';
 
 const skyVert=`
  varying vec3 worldDir;
@@ -98,6 +102,10 @@ const skyFrag=`
  ${inkSky}
  ${engineSky}
  ${mountainSky}
+ ${arcadeSky}
+ ${whaleSky}
+ ${nightSky}
+ ${stageSky}
  ${midnight}
  ${binarySky}
  void main(){
@@ -118,6 +126,10 @@ const skyFrag=`
    }
    if(biome==30.)col=rooftopSky(d);
    else if(biome==31.)col=monsoon(d);
+   else if(biome==40.)col=labSky(d);
+   else if(biome==39.)col=silkSky(d);
+   else if(biome==38.)col=cloudSea(d);
+   else if(biome==37.)col=gameSky(d);
    else if(biome==36.)col=alpineSky(d);
    else if(biome==35.)col=engineSky(d);
    else if(biome==34.)col=librarySky(d);
@@ -173,6 +185,7 @@ const skyFrag=`
      }
      stars=homeward(stars,d);
      float blendSky=biome==28.&&phase>943.?max(space,smoothstep(.65,.994,high)):space;
+     if(sector==GREAT_COMET&&phase<816.)blendSky=smoothstep(.0,.693,space);
      col=mix(col,stars,blendSky);
    }
    col=mix(col,cloudHigh,mist*.75);
@@ -219,7 +232,7 @@ const cloudVert=`
      if(biome==14.)opacity*=.799;
      // A wide patch can cover the lens even when its centre is far to one
      // side. Feather in view depth before crossing its plane.
-     if(biome>=14.)opacity*=smoothstep(3.,32.,-(mat3(viewMatrix)*center).z)*(1.-stratus);
+     if(biome>=14.||(sector==GREAT_COMET&&phase>816.))opacity*=smoothstep(3.,32.,-(mat3(viewMatrix)*center).z)*(1.-stratus);
      if(biome==13.)opacity*=1.-incomingSnow();
      if(mirrorPass>.5)opacity=0.;
    }else{
@@ -269,6 +282,7 @@ const starVert=`
  uniform vec2 resolution;
  attribute vec3 seed;
  varying vec3 star;
+ ${orbitalLimb}
  float clearSky(vec3 center,float radius){
    float edge=inversesqrt(1.+radius*radius);
    return 1.-smoothstep(edge-.0006,edge+.0001,dot(center,position));
@@ -286,11 +300,11 @@ const starVert=`
    }
    float orbitMask=1.;
    if(high>.001){
-     float limb=mix(-.85,-.10,smoothstep(721.,1098.,phase))-.08*pos.x*pos.x;
+     float limb=limbHeight(pos.x);
      orbitMask=clearSky(flyDir,flyData.x)*clearSky(moonDir,moonData.x)*smoothstep(limb,limb+.018,pos.y);
    }
    float light=max(space,night*(1.-high)*.84)*mix(skyMask,orbitMask,space);
-   if(biome==30.||biome==32.||biome==33.||biome==34.||biome==35.||biome==36.)light*=space;
+   if(biome==30.||biome==32.||biome==33.||biome==34.||biome==35.||biome==36.||biome==38.||biome==39.||biome==40.)light*=space;
    if(biome==13.)light*=1.-incomingSnow();
    light*=1.-stratus;
    float fade=smoothstep(-.1-space*.47,.22-space*.55,position.y);
@@ -346,7 +360,7 @@ export class Sky {
      cloud.layers.enable(lakeLayer);
      return cloud;
    }
-   if(route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns||route.oilfield||route.library||route.magitech)return new T.Group();
+   if(route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns||route.oilfield||route.library||route.magitech||route.arcade||route.skywhale||route.lanterns||route.petri)return new T.Group();
    let list=[],rand=rng(route.index*191+366);
    for(let side of [-1,1]){
      const d=side>0?432:0;

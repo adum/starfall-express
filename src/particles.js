@@ -149,7 +149,7 @@ export class Atmospherics {
    const {age,world,t,s,seal,high}=state;
    // Sample the position of the chimney at emission, so the vapour is left
    // drifting over the curve. The last puffs escape before the canopy meets.
-   if(age<22.4&&!route.reef&&!route.sun&&!route.moon&&!route.junction&&!route.laundry){
+   if(age<22.4&&!route.petri&&!route.reef&&!route.sun&&!route.moon&&!route.junction&&!route.laundry){
      let rate=7.3,k=floor(t*rate);
      for(let j=0;j<19;j++){
        const id=k-j,a=t-id/rate;
@@ -164,6 +164,7 @@ export class Atmospherics {
        if(route.jungle)alpha*=.28;
        if(route.caverns)alpha*=.17;
        if(route.library||route.magitech)alpha*=.13;
+       if(route.arcade)alpha*=.073;
        if(route.mountain)alpha*=.5;
        if(route.oilfield)alpha*=.28;
        if(route.maw)alpha*=.46*smooth(11.73,10.58,age-a);

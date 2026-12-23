@@ -43,8 +43,8 @@ const lineF=`
    gl_FragColor=vec4(col,light.a*(.508*a*a+.659*center)*intensity);
  }
 `;
-export function wakeMaterial(view){
- return material(view.u,lineV,lineF,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,forceSinglePass:true});
+export function wakeMaterial(view,fragment=lineF){
+ return material(view.u,lineV,fragment,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,forceSinglePass:true});
 }
 const value=(f,q)=>typeof f==='function'?f(q):f;
 export class Trails{
@@ -67,12 +67,12 @@ export class Trails{
    }
    return this;
  }
- mesh(pass,parent=pass.root){
+ mesh(pass,parent=pass.root,mat=pass.wakeMat){
    const g=new T.BufferGeometry();
    for(const [attr,data,size] of [['position',this.pos,3],['tangent',this.dir,3],['uv',this.uv,2],['flare',this.hue,4],['ribbon',this.data,3]])
      g.setAttribute(attr,new T.Float32BufferAttribute(data,size));
    g.setIndex(this.idx);
-   const o=new T.Mesh(g,pass.wakeMat);o.frustumCulled=false;o.renderOrder=12;parent.add(o);
+   const o=new T.Mesh(g,mat);o.frustumCulled=false;o.renderOrder=12;parent.add(o);
    return o;
  }
 }

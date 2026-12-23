@@ -142,6 +142,32 @@ export const remoteLand=`
      land=mix(vec3(.035,.213,.542),mix(vec3(.238,.766,.919),vec3(.973,.989,1.),pack),shore);
      land+=vec3(.06,.18,.207)*exp(-abs(v-.551)*70.);
      clouds=vec3(.779,.946,1.);cloud=.799;
+   }else if(port==40.){
+     // Seen from orbit, the bright rims and coloured cores of colonies
+     // foreshadow the individual cells on the slide.
+     vec2 q=st*11.64+.63*a.ar+.43*b.ra;
+     vec4 spot=texture2D(grain,(floor(q)+.5)/256.);
+     float pick=texture2D(grain,(floor(q.yx)+19.5)/256.).b;
+     vec2 p=fract(q)-.5+.356*(vec2(pick,spot.b)-.5);
+     float radius=.116+.207*fract(6.32*spot.b);
+     float edge=length(p)-radius+.067*(c.g-.5);
+     float core=length(p-.081*(spot.rb-.5));
+     vec3 stain=mix(vec3(.06,.976,.804),vec3(.837,.278,.749),smoothstep(.32,.736,pick));
+     land=mix(ocean,arrival,.36+.45*wave)+stain*(.39*exp(-96.*abs(edge))+.23*(1.-smoothstep(-.08,.0,edge)));
+     land+=vec3(1.,.462,.123)*(.42+.38*rock)*(1.-smoothstep(.08*radius,.43*radius,core));
+     clouds=glint;cloud=.183;
+   }else if(port==39.){
+     // From orbit the desert is crossed by a narrow sea. Trails of
+     // gold pick out the oases and the cities along its two shores.
+     float coast=abs(v-.486)-.051;
+     float dune=.5+.5*sin(v*81.+rock*4.7+st.x*15.);
+     vec3 sand=mix(vec3(.151,.059,.213),vec3(.822,.396,.269),.72*wave+.23*dune);
+     land=mix(mix(ocean,vec3(.051,.377,.543),ice),sand,smoothstep(-.018,.009,coast));
+     vec2 cove=st*14.7+.11*b.ar;
+     float lamps=texture2D(grain,cove).g;
+     float towns=smoothstep(.42,.85,lamps)*(.54+.94*c.a);
+     land+=vec3(1.,.631,.231)*exp(-abs(coast-.012)*99.)*(.21+1.87*towns);
+     clouds=mix(arrival,glint,.42);cloud=.291;
    }
 `;
 

@@ -1,6 +1,6 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns,inOilfield,oilfield,inLibrary,library,inMagitech,magitech,inMountain,mountain,circuit} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns,inOilfield,oilfield,inLibrary,library,inMagitech,magitech,inMountain,mountain,inArcade,arcade,inSkywhale,skywhale,inLanterns,lanterns,inPetri,petri,circuit} from './line.js';
 import {atJunction} from './junction/hello.js';
 import {junctionReply} from './junction/replies.js';
 import {laundryScore,laundryReply} from './laundry/score.js';
@@ -31,7 +31,16 @@ import {boreAt} from './headlands.js';
 import {reefs,waveAge} from './swell.js';
 import {gust,depth,shelf,blade,lee} from './drifts.js';
 import {enclosed} from './district.js';
-import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold} from './starline.js';
+import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold,greatComet} from './starline.js';
+import {cometScore} from './comet/score.js';
+import {changes as arcadeChart,arcadeScore} from './arcade/score.js';
+import {withinEarshot} from './skywhale/line.js';
+import {glassChanges,petriScore,petriReply} from './petri/score.js';
+import {inDrop} from './petri/line.js';
+import {canWave} from './lanterns/line.js';
+import {caravan,lanternScore,lanternReply} from './lanterns/score.js';
+import {tide,whaleScore,whaleReply} from './skywhale/score.js';
+import {arcadeReply} from './arcade/effects.js';
 
 // Original score in D. Each crossing is fifteen 4/4 measures at 100 bpm.
 // Voicings move within two octaves as the rhythm thins out for the ascent.
@@ -43,7 +52,10 @@ const chords=[
  [40,52,55,59,62,66], // Em9
  [42,49,52,57,61,69], // F#m7
  [33,52,57,59,62,64], // Asus4
- [38,50,52,57,62,69]  // Dsus2
+ [38,50,52,57,62,69], // Dsus2
+ [38,50,57,62,66,69], // D
+ [31,50,55,58,62,67], // Gm
+ [39,51,58,63,67,70]  // Eb
 ];
 const chart=[
  [0,1,2,3,0,5,4,6,3,6],
@@ -82,7 +94,11 @@ const chart=[
  [0,0,3,0,3,3,0,2,1,6],
  [0,3,2,1,4,2,3,7,0,6],
  [2,3,0,5,4,2,3,6,7,0],
- [0,3,7,1,2,4,3,0,6,7]
+ [0,3,7,1,2,4,3,0,6,7],
+ arcadeChart,
+ tide,
+ caravan,
+ glassChanges
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -108,7 +124,8 @@ const crossingArps=[
  [5,4,3,2,1,2,4,3],
  [1,2,4,1,3,5,3,2],
  [1,5,2,4,3,2,4,5],
- [5,4,2,1,1,2,4,5]
+ [5,4,2,1,1,2,4,5],
+ [2,4,5,3,1,3,5,4]
 ];
 function gainNode(c,target,value=1){
  const g=c.createGain();g.gain.value=value;g.connect(target);return g;
@@ -273,6 +290,7 @@ export class Soundtrack {
      reed:[1,.233,.456,.187,.114,.151,.091,.048,.063,.027,.016],
      pad:[1,.34,.112,.028,.021,.009,.005],
      ooh:[1,.68,.277,.173,.12,.144,.083,.017,.047,.024,.012],
+     oud:[.79,.886,.721,.32,.081,.315,.17,.093,.126,.16,.066,.068,.043,.011],
      harp:[1,.306,.182,.115,.035,.042,.023,.009],
      pipe:[1,.116,.153,.034,.009],
      box:[1,.06,.049,.16,.072,.03,.048],
@@ -476,6 +494,8 @@ export class Soundtrack {
      const n=notes[[1,3,4,5][j%4]];
      this.note(n+24,t+.145,.051,1.862,'box',u*1.471-.75);
      if(i===93||i===98||i===102)this.glide(t,.827,[1320,1175,880],.014,-.69,.722);
+   }else if(kind===greatComet){
+     cometScore(this,i,t,notes);
    }else if(kind===flotilla){
      // Staggered horn calls from the flagship and its escorts.
      if(j%4===0)this.note([55,62,69,64,59][j/4],t,.073,1.362,'pipe',-.482+.948*u);
@@ -1446,6 +1466,18 @@ export class Soundtrack {
      laundryScore(this,air?i-120:i,when,notes);
      return;
    }
+   if(id===petri&&!air||i>=112&&inPetri(leg+1)){
+     petriScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
+   }
+   if(id===lanterns&&!air||i>=112&&inLanterns(leg+1)){
+     lanternScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
+   }
+   if(id===skywhale&&!air||i>=112&&inSkywhale(leg+1)){
+     whaleScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
+   }
+   if(id===arcade&&!air||i>=111&&inArcade(leg+1)){
+     arcadeScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
+   }
    if(id===mountain&&!air||i>=112&&inMountain(leg+1)){
      mountainScore(this,air?i-120:i,when,notes);return;
    }
@@ -1629,6 +1661,18 @@ export class Soundtrack {
    if(!cat&&inLaundry(floor((this.elapsed+4)/36))&&local<24.38){
      laundryReply(this,t);return;
    }
+   if(!cat&&inPetri(floor((this.elapsed+4)/36))&&inDrop(local)){
+     petriReply(this,t);return;
+   }
+   if(!cat&&inLanterns(floor((this.elapsed+4)/36))&&canWave(local)){
+     lanternReply(this,t);return;
+   }
+   if(!cat&&inSkywhale(floor((this.elapsed+4)/36))&&withinEarshot(local)){
+     whaleReply(this,t,local);return;
+   }
+   if(!cat&&inArcade(floor((this.elapsed+4)/36))&&local<22.5){
+     arcadeReply(this,t,local);return;
+   }
    if(!cat&&inMountain(floor((this.elapsed+4)/36))&&local<25.01){
      mountainReply(this,t,local);return;
    }
@@ -1737,6 +1781,7 @@ export class Soundtrack {
  }
  update(state){
    this.elapsed=state.t;
+   this.arcadeStars=state.arcadeStars;
    this.siege=state.siege;
    this.ashes=state.ashes;
    const c=this.ctx;
@@ -1800,15 +1845,20 @@ export class Soundtrack {
    const vacuum=inMoon(state.world)?windowed(-3.42,-1.66,23.45,25.72,age):0;
    const corona=inSun(state.world)?windowed(-3.11,-1.3,22.74,25.28,age):0;
    const heat=corona*activity(age);
+   const flight=inSkywhale(state.world)?windowed(-2.439,.73,19.947,23.72,age):0;
    const alpine=inMountain(state.world)?windowed(-2.94,-1.011,23.73,25.23,age):0;
    const mural=inMagitech(state.world)?windowed(-2.07,-.73,23.4,25.19,age):0;
    const reading=inLibrary(state.world)?windowed(-2.4,-.7,23.8,25.73,age):0;
    const cavern=inCaverns(state.world)?windowed(-2.81,-1.36,23.94,25.98,age):0;
    const ashes=inEmbers(state.world)?windowed(-2.88,-1,22.56,24.87,age):0;
-   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695+reading*.513+mural*.627+alpine*.321,t,.137);
+   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695+reading*.513+mural*.627+alpine*.321+flight*.381,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
+   if(inPetri(state.world))steel*=1-.68*windowed(-2.885,-1.54,24,26.23,age);
+   if(inLanterns(state.world))steel*=1-.546*windowed(-2.851,-.95,23.4,25.406,age);
+   if(flight)steel*=1-.736*flight;
    if(alpine)steel*=1-.41*alpine;
+   if(inArcade(state.world))steel*=1-.688*windowed(-2.97,-1.451,23.834,25.48,age);
    if(mural)steel*=1-.624*mural;
    if(reading)steel*=1-.537*reading;
    if(cavern)steel*=1-.406*cavern;
@@ -1827,7 +1877,7 @@ export class Soundtrack {
    if(forge)steel*=.523+.373*state.v/18;
    if(drains)steel*=.364+.51*state.v/18;
    automate(this.rolling.gain,.167*steel,t);
-   automate(this.wind.gain,(.063+fire*.111+corona*.093+heat*.144)*(1-space*.849)*(1-vacuum)*(1-.27*terminal),t);
+   automate(this.wind.gain,(.063+fire*.111+corona*.093+heat*.144+flight*(.037+.013*sin(.79*age)))*(1-space*.849)*(1-vacuum)*(1-.27*terminal),t);
    automate(this.windTone.frequency,mix(568+1760*boost+heat*1247,178+23*sin(age),dive),t,.19);
    automate(this.jet.gain,fire*(.287+.093*boost)*(1-space*.909),t);
    automate(this.jetTone.frequency,132+fire*214+boost*108,t);

@@ -2,6 +2,9 @@ import {T,v,axisY,axisZ,sin,cos,sqrt,TAU,PI,abs,min,max,round,floor,clamp,smooth
 import {Shape} from './shape.js';
 import {valeSpan} from './voxel-line.js';
 import {laundrySpan} from './laundry/line.js';
+import {filamentSpan} from './petri/line.js';
+import {gardenSpan} from './lanterns/line.js';
+import {arcadeBed} from './arcade/line.js';
 import {rackBed} from './mountain/viaduct.js';
 import {dynamoBed} from './magitech/line.js';
 import {libraryBed} from './library/line.js';
@@ -58,9 +61,11 @@ function rails(route,start,end){
  for(let i=start;i<end;i+=2){
    let a=route.frame(i),c=route.frame(i+2);
    let d=i<0&&route.index!==0?-i:i-432;
-   let air=route.junction?1:route.caverns?smooth(12,54,d):smooth(-34,17,d);
-   tie(b,a,route.moon?1:air,i,rand);
-   tie(b,route.frame(i+1),route.moon?1:air,i+1,rand);
+   let air=route.skywhale||route.junction?1:route.caverns?smooth(12,54,d):smooth(-34,17,d);
+   // Light alone spans the last few metres of the flying switch.
+   const lightWay=route.skywhale&&i>=-48&&i<474;
+   if(!lightWay)tie(b,a,route.moon?1:air,i,rand);
+   if(!lightWay)tie(b,route.frame(i+1),route.moon?1:air,i+1,rand);
    for(let s of signs){
      let x=.985*s;
      strip(b,a,c,x,-.077,.162,.164,blend(0xd0d7cd,0x82ecff,air),.77-air*1.58);
@@ -70,7 +75,7 @@ function rails(route,start,end){
        strip(b,a,c,s*1.534,-.465,.095,.089,0x5ce6ff,-air);
      }
    }
-   if(d>2&&i%6===0){
+   if(!lightWay&&d>2&&i%6===0){
      let f=route.frame(i+1);
      for(let k of signs){
        b.bar(f.xyz(0,-1.185),a.xyz(k*1.606,-.36),.19,.161,bronze,.69);
@@ -175,11 +180,17 @@ function arch(b,route,s,id,rand){
 export class Railway {
  constructor(route,view,root){
    this.route=route;this.parts=[];this.root=root;this.mat=view.rail;
+   if(route.skywhale){
+     this.root=new T.Group();this.root.userData.mobile=true;root.add(this.root);
+   }
  }
  *build(){
    for(let start=-480;start<1152;start+=48){
      let b=rails(this.route,start,start+48);
      let mesh=b.mesh(this.mat,this.root);
+     // The retracting rails are light. Only the physical sleepers on
+     // the saddle should cast shadows, even while the rail fades away.
+     if(this.route.skywhale)mesh.layers.set(1);
      // The orbital ramp fades in during launch. Its long shadow must
      // not be baked across the distant hills before the track is lit.
      if(this.route.mountain&&(start< -96||start>=432))mesh.userData.mobile=true;
@@ -187,9 +198,10 @@ export class Railway {
      this.parts.push([start,start+48,mesh]);
      yield;
    }
+   if(this.route.skywhale)return;
    let r=rng(this.route.index*153+3460);
-   const extended=this.route.mountain||this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
-   const first=extended?-96:this.route.castle||this.route.index===0?-48:0;
+   const extended=this.route.arcade||this.route.mountain||this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
+   const first=this.route.petri||this.route.lanterns?-144:extended?-96:this.route.castle||this.route.index===0?-48:0;
    for(let start=first;start<(this.route.castle?480:432);start+=48){
      const b=new Shape();
      const i=biomeAt(this.route.index);
@@ -206,6 +218,9 @@ export class Railway {
            }
          }
        }else if(this.route.laundry)laundrySpan(b,this.route,s,strip);
+       else if(this.route.petri)filamentSpan(b,this.route,s);
+       else if(this.route.lanterns)gardenSpan(b,this.route,s,strip);
+       else if(this.route.arcade)arcadeBed(b,this.route,s,strip);
        else if(this.route.mountain)rackBed(b,this.route,s,strip);
        else if(this.route.magitech)dynamoBed(b,this.route,s,strip);
        else if(this.route.library)libraryBed(b,this.route,s,strip);
@@ -241,10 +256,14 @@ export class Railway {
      yield;
    }
  }
- update(s){
+ update(s,ferry){
+   if(ferry){
+     this.root.position.set(0,ferry.dy,ferry.dz);
+     this.root.rotation.x=ferry.pitch;
+   }
    // Both turns of the mountain line share one field of view.
    const loop=this.route.mountain&&s> -315&&s<647;
-   const behind=this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.castle?96:34;
+   const behind=this.route.skywhale?175:this.route.arcade||this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.castle?96:34;
    for(let [a,b,m] of this.parts)m.visible=(loop&&b> -224&&a<624)||b>s-behind&&a<s+382;
  }
 }

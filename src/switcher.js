@@ -18,6 +18,7 @@ export function switcher(start,travel){
    const place=planetFor(n),button=document.createElement('button'),caption=document.createElement('span');
    button.type='button';button.className='stop';button.dataset.world=place.id;
    if(n<12)button.style.setProperty('--crop',((n%3)*50)+'% '+(Math.floor(n/3)*100/3)+'%');
+   else button.classList.add('pending');
    caption.textContent=place.name;button.append(caption);
    button.addEventListener('click',()=>{
      close(true);
@@ -44,11 +45,32 @@ export function switcher(start,travel){
    if(y<grid.scrollTop+3)grid.scrollTop=Math.max(0,y-4);
    else if(y+card.offsetHeight+3>grid.scrollTop+grid.clientHeight)grid.scrollTop=y+card.offsetHeight-grid.clientHeight+4;
  }
+ // The individual postcards would otherwise all request a connection on
+ // the first open. Start with the current card and its neighbours.
+ let started=false;
+ function loadPostcards(){
+   if(started)return;
+   started=true;
+   const queue=[...grid.children].filter(el=>el.classList.contains('pending'));
+   const distance=el=>el===current?-1:Math.abs(el.offsetTop-current.offsetTop);
+   queue.sort((a,b)=>distance(a)-distance(b));
+   const next=()=>{
+     const card=queue.shift();
+     if(!card)return;
+     const image=new Image();
+     image.onload=image.onerror=()=>{
+       card.classList.remove('pending');
+       next();
+     };
+     image.src=`./assets/${card.dataset.world}.webp`;
+   };
+   for(let i=0;i<3;i++)next();
+ }
  function open(){
    // Reorder only on open so a passing train cannot move a target under a finger.
    for(let i=first;i<first+circuit;i++)grid.append(cards.get(planetFor(i).id));
    panel.hidden=false;toggle.setAttribute('aria-expanded','true');
-   grid.scrollTop=0;focusCard(current);
+   grid.scrollTop=0;focusCard(current);loadPostcards();
  }
  function close(restore){
    if(panel.hidden)return;

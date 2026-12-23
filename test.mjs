@@ -3,9 +3,11 @@ import { readFileSync, statSync } from 'node:fs';
 
 // The static viewer loads the Three.js bundle before booting the ride.
 globalThis.Rail3D = await import('./src/engine.js');
-const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain } = await import('./src/line.js');
+const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri } = await import('./src/line.js');
 const { Route, follow, timeline, SECONDS, SURFACE, SPEED, LEG, HALFWAY } = await import('./src/track.js');
-const { encounter, wormhole, fold, entry, exit, tourLength, palettes } = await import('./src/starline.js');
+const { nucleus, release, fissures } = await import('./src/comet/path.js');
+const { breakup } = await import('./src/comet/crust.js');
+const { encounter, wormhole, fold, greatComet, entry, exit, tourLength, palettes } = await import('./src/starline.js');
 const { branch } = await import('./src/fold-line.js');
 const { cars } = await import('./src/locomotive.js');
 const { whales } = await import('./src/reef-whales.js');
@@ -78,8 +80,14 @@ assert(resources.includes('./assets/oilfield.webp'));
 assert(resources.includes('./assets/library.webp'));
 assert(resources.includes('./assets/magitech.webp'));
 assert(resources.includes('./assets/mountain.webp'));
+assert(resources.includes('./assets/arcade.webp'));
+assert(resources.includes('./assets/skywhale.webp'));
+assert(resources.includes('./assets/lanterns.webp'));
+assert(resources.includes('./assets/petri.webp'));
 assert(resources.includes('./assets/laundry.webp'));
-for (const path of ['./' + manifest.preview, './assets/wormhole.webp', './assets/fold.webp', './assets/maw-arrival.webp', './assets/castle-arrival.webp', './assets/moon-arrival.webp', './assets/junction-arrival.webp', './assets/junction-portrait.webp', './assets/laundry-arrival.webp', './assets/jungle-arrival.webp', './assets/laundry-portrait.webp', './assets/jungle-portrait.webp', './assets/caverns-arrival.webp', './assets/caverns-portrait.webp', './assets/oilfield-arrival.webp', './assets/oilfield-portrait.webp', './assets/library-arrival.webp', './assets/library-portrait.webp', './assets/magitech-arrival.webp', './assets/magitech-portrait.webp', './assets/mountain-arrival.webp', './assets/mountain-portrait.webp', ...resources]) {
+for (const path of ['./' + manifest.preview, './assets/wormhole.webp', './assets/fold.webp', './assets/comet.webp', './assets/comet-portrait.webp', './assets/maw-arrival.webp', './assets/castle-arrival.webp', './assets/moon-arrival.webp', './assets/junction-arrival.webp', './assets/junction-portrait.webp', './assets/laundry-arrival.webp', './assets/jungle-arrival.webp', './assets/laundry-portrait.webp', './assets/jungle-portrait.webp', './assets/caverns-arrival.webp', './assets/caverns-portrait.webp', './assets/oilfield-arrival.webp', './assets/oilfield-portrait.webp', './assets/library-arrival.webp', './assets/library-portrait.webp', './assets/magitech-arrival.webp', './assets/magitech-portrait.webp', './assets/mountain-arrival.webp', './assets/mountain-portrait.webp', './assets/arcade-arrival.webp', './assets/arcade-portrait.webp', './assets/skywhale-arrival.webp', './assets/skywhale-portrait.webp', './assets/skywhale-moonlight.webp', './assets/skywhale-moonlight-portrait.webp',
+  './assets/lanterns-arrival.webp', './assets/lanterns-portrait.webp', './assets/lanterns-dawn.webp', './assets/lanterns-dawn-portrait.webp',
+  './assets/petri-arrival.webp', './assets/petri-portrait.webp', './assets/petri-violet.webp', './assets/petri-violet-portrait.webp', ...resources]) {
   const asset = new URL(path, root);
   assert(path.startsWith('./') && asset.href.startsWith(root.href), path);
   assert(statSync(asset).size > 0, path);
@@ -108,7 +116,7 @@ const expected = Array.from({length: circuit}, (_, i) => i);
 for (let lap = 0; lap < 5; lap++) {
   const stops = expected.map(i => biomeAt(lap * circuit + i));
   assert.deepEqual(stops.slice().sort((a, b) => a - b), expected);
-  assert.deepEqual(stops.slice(-17), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain]);
+  assert.deepEqual(stops.slice(voxel), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri]);
 }
 console.log('Verified five complete circuits of', circuit, 'worlds');
 
@@ -132,7 +140,7 @@ console.log('Verified', score.length, 'piano notes and the 88-key layout');
 // each stop. The rear passenger and locomotive must both stay in frame.
 const camera = new Rail3D.PerspectiveCamera(52, 1, .26, 2100);
 let frames = 0;
-for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain].flatMap(i => [i, i + circuit])) {
+for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri].flatMap(i => [i, i + circuit])) {
   const route = new Route(index);
   const time = index * SECONDS;
   const diving = biomeAt(index) === seafloor;
@@ -153,6 +161,10 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
   assert.equal(route.library, biomeAt(index) === library);
   assert.equal(route.magitech, biomeAt(index) === magitech);
   assert.equal(route.mountain, biomeAt(index) === mountain);
+  assert.equal(route.arcade, biomeAt(index) === arcade);
+  assert.equal(route.skywhale, biomeAt(index) === skywhale);
+  assert.equal(route.lanterns, biomeAt(index) === lanterns);
+  assert.equal(route.petri, biomeAt(index) === petri);
   assert.equal(timeline(time).v, SPEED);
   assert.equal(timeline(time + SURFACE).s, SPEED * SURFACE);
   assert.equal(timeline(time + SECONDS).world, index + 1);
@@ -160,22 +172,23 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
     const state = timeline(time + step / 10);
     assert.equal(state.world, index);
     assert(state.v > 0);
-    if (diving || route.junction || route.moon || route.sun) {
+    if (diving || route.petri || route.junction || route.moon || route.sun) {
       assert.equal(state.seal, 1);
       assert.equal(state.deploy, 1);
-      if (diving && state.age >= -2 && state.age <= SURFACE) assert.equal(state.fire, 0);
+      if ((diving || route.petri) && state.age >= -2 && state.age <= SURFACE) assert.equal(state.fire, 0);
     }
-    if ((route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
+    if ((route.petri || route.lanterns || route.skywhale || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
     const inJunction = route.junction && state.age >= 0 && state.age <= SURFACE;
     if (inJunction) assert(state.v >= 14 && state.v <= 22, 'Excessive speed change in Elsewhere Junction');
-    if (diving || route.laundry || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
+    if (diving || route.petri || route.lanterns || route.skywhale || route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
       const t = time + step / 10;
       const velocity = (timeline(t + .001).s - timeline(t - .001).s) / .002;
       assert(Math.abs(velocity - state.v) < .0001);
     }
+    const line = state.ferry ? route.aboard(state.ferry) : route;
     for (const aspect of [9 / 20, 1, 4 / 3, 16 / 9, 21 / 9]) {
-      follow(camera, route, state, aspect);
-      const arm = camera.position.distanceTo(route.at(state.s));
+      follow(camera, line, state, aspect);
+      const arm = camera.position.distanceTo(line.at(state.s));
       if (route.castle && state.age >= 0 && state.age <= 21) {
         assert(Math.abs(camera.getWorldDirection(v()).y + .041) < .001, 'Camera pitched during the siege');
       }
@@ -189,10 +202,11 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
         assert(Math.abs(camera.getWorldDirection(v()).x) < 1e-6, 'Camera panned at the Junction');
         assert(Math.abs(camera.matrixWorld.elements[1]) < 1e-6, 'Camera banked at the Junction');
       }
-      if (route.laundry || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
+      if (route.skywhale) assert(arm > 13 && arm < 196);
+      else if (route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
       else assert(Math.abs(arm - 16.7) < 1e-6);
       for (const [offset, height] of [[.58, 2.93], [15, 4.4], [31.45, 4.34], [38.42, 2.19]]) {
-        const point = route.frame(state.s + offset).xyz(0, height).project(camera);
+        const point = line.frame(state.s + offset).xyz(0, height).project(camera);
         assert(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1,
           'Lost sight of train at ' + state.age + ' seconds, aspect ' + aspect);
       }
@@ -200,14 +214,14 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
     }
   }
 }
-console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine and Mount Larkspur');
+console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine, Mount Larkspur, Quarter Moon Arcade, Cloudback Crossing, A Thousand Lanterns and Petri Passage');
 
 // Each group of orbital encounters uses every passage once. The same
 // departure can have a different crossing next time around the railway.
 assert.equal(tourLength, palettes.length);
 assert.equal(encounter(seafloor), wormhole);
 assert.notEqual(encounter(seafloor + circuit), wormhole);
-const crossings = [], folds = [];
+const crossings = [], folds = [], cometFlights = [];
 for (let tour = 0; tour < 36; tour++) {
   const flights = palettes.map((_, i) => tour * tourLength + i);
   assert.deepEqual(flights.map(encounter).sort((a, b) => a - b), palettes.map((_, i) => i));
@@ -218,6 +232,7 @@ for (let tour = 0; tour < 36; tour++) {
     assert.equal(crest.fold, Number(encounter(i) === fold));
     if (crest.fold) folds.push(i);
     if (inside) crossings.push(i);
+    if (encounter(i) === greatComet) cometFlights.push(i);
   }
 }
 assert(entry < HALFWAY && exit > HALFWAY);
@@ -295,6 +310,85 @@ for (const flight of folds.slice(0, 3)) {
   }
 }
 console.log('Verified the lens timing, inverted train and rail handoff through The Fold');
+
+// Each close pass keeps its point of reference over the world swap.
+// Even on narrow screens, follow the core through all three breakups.
+assert.equal(cometFlights.length, 36);
+assert.equal(cometFlights[0], 8);
+for (const [index, flight] of cometFlights.entries()) {
+  if (index) assert(flight - cometFlights[index - 1] >= 5);
+  const outgoing = new Route(flight), incoming = new Route(flight + 1);
+  for (const aspect of [.42, .7, 1, 16 / 9, 21 / 9]) {
+    let last;
+    for (let j = 277; j <= 304; j++) {
+      const state = timeline(flight * SECONDS + j / 10);
+      const route = state.world === flight ? outgoing : incoming;
+      follow(camera, route, state, aspect);
+      const center = route.at(state.s - state.raw + HALFWAY);
+      const p = nucleus(state.sec - 30, aspect).add(center).project(camera);
+      assert(Math.abs(p.x) < .9 && Math.abs(p.y) < .9 && Math.abs(p.z) < 1);
+      if (last) assert(p.distanceTo(last) < .15);
+      last = p;
+    }
+  }
+}
+// Cut and release the actual plates. Every vertex must line up before
+// the break, then move continuously away. Seeking back must reassemble it.
+{
+  const jobs = [], head = new Rail3D.Group();
+  const pass = { rand: rng(96273 + cometFlights[0] * 37873), animate: fn => jobs.push(fn) };
+  const build = breakup(pass, head, (parent, geometry) => {
+    const piece = new Rail3D.Mesh(geometry);
+    parent.add(piece);
+    return piece;
+  });
+  for (const _ of build) { /* finish the staged model before sampling it */ }
+  const [core, ...pieces] = head.children;
+  const update = t => jobs.forEach(fn => fn(t));
+  assert(pieces.length >= fissures.length * 2);
+  assert(core.geometry.getAttribute('position').count > 1000);
+  for (const vent of fissures) {
+    const t = release(vent);
+    update(t);
+    const group = pieces.filter(m => Math.abs(m.geometry.attributes.crust.getZ(0) - t) < .001);
+    assert(group.length >= 2);
+    const starts = group.map(m => m.position.clone());
+    for (const m of group) {
+      const { position, stonePoint } = m.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const p = v().fromBufferAttribute(position, i).applyQuaternion(m.quaternion).add(m.position);
+        const original = v().fromBufferAttribute(stonePoint, i).applyQuaternion(core.quaternion);
+        assert(p.distanceTo(original) < 1e-4);
+      }
+    }
+    for (const [dt, low, high] of [[.0001, 0, .02], [.56, 8, 56], [0, 0, 1e-6]]) {
+      update(t + dt);
+      for (const [i, piece] of group.entries()) {
+        const travel = piece.position.distanceTo(starts[i]);
+        assert(travel >= low && travel < high);
+      }
+    }
+  }
+  // The last burst points toward the coaches on the way down.
+  const flight = cometFlights[0], inbound = new Route(flight + 1);
+  for (const m of pieces) m.geometry.computeBoundingSphere();
+  for (let step = 0; step <= 30; step++) {
+    const t = step / 20, state = timeline(flight * SECONDS + 30 + t);
+    const cars = Array.from({ length: 11 }, (_, i) => inbound.frame(state.s + 4 * i).xyz(0, 2.6));
+    update(t);
+    for (const aspect of [.42, .9, 16 / 9]) {
+      follow(camera, inbound, state, aspect);
+      const offset = nucleus(t, aspect).add(inbound.at(HALFWAY - LEG));
+      for (const m of pieces) {
+        const { center, radius } = m.geometry.boundingSphere;
+        const p = center.clone().applyQuaternion(m.quaternion).add(m.position).add(offset);
+        assert(p.distanceTo(camera.position) > radius + 5);
+        assert(cars.every(car => p.distanceTo(car) > radius + 4));
+      }
+    }
+  }
+}
+console.log('Verified Great Comet framing on', cometFlights.length, 'flights, crust breakup, clearance and replay');
 
 // Schedule the actual score with silent instruments. A missing arpeggio
 // or invalid pitch can otherwise go undetected on a muted flight.
@@ -2581,4 +2675,777 @@ for (const index of [embers, embers + circuit]) {
   }
   assert(calls[1] > calls[0]);
   console.log('Verified village bells, climbing tune and both Mount Larkspur horn replies');
+}
+
+{
+  const { Round, jackpot, record, bonus } = await import('./src/arcade/round.js');
+  const game = new Round();
+  // Pickups are a function of the playhead, even across skipped frames.
+  for (const [t, points] of [[-1, 0], [6, 2000], [6.6, 2500], [14, 6400], [14.07, 6500],
+    [19.5, 10000], [jackpot, 16000], [27, 16000], [0, 0]]) {
+    assert.equal(game.score(t), points);
+  }
+  assert(!game.boost(-3.1));
+  assert(game.boost(1));
+  assert(!game.boost(1.1));
+  assert(game.boost(7.15));
+  assert.equal(game.score(7.15), 2500 + bonus);
+  assert(game.boost(7.2)); // A new board re-arms the bonus immediately.
+  assert(game.score(jackpot) < record);
+  assert(game.boost(14.4));
+  assert.equal(game.score(7.2), 2500 + 2*bonus);
+  assert.equal(game.score(jackpot), 20500);
+  assert(game.score(jackpot) > record);
+  assert(!game.boost(jackpot));
+  game.reset();
+  assert.equal(game.score(jackpot), 16000);
+  assert(game.boost(-2.5));
+  assert.equal(game.score(0), bonus);
+  console.log('Verified arcade pickups, three bonus stars, high score and replay');
+}
+
+{
+  assert.equal(timeline(arcade*SECONDS - 2.84).space, 0);
+  const { mazeMap, pavement } = await import('./src/arcade/maze-map.js');
+  const { traffic, bugPosition, chaseStart, moveTime } = await import('./src/arcade/pursuit.js');
+  let last;
+  for (let lap = 0; lap < 5; lap++) {
+    const index = arcade + circuit*lap, route = new Route(index);
+    const seed = 42565 + index*124321, map = mazeMap(route, seed);
+    assert.notDeepEqual(map.walls, last);
+    last = map.walls;
+    // The train can project entirely on screen while the descending
+    // track behind it blocks the camera, especially in portrait.
+    for (let tick = -86; tick <= -42; tick++) {
+      const state = timeline(index*SECONDS + tick/20);
+      for (const aspect of [.38, .45, 9/16, .8, 1, 16/9]) {
+        follow(camera, route, state, aspect);
+        const rail = route.atZ(camera.position.z);
+        assert(camera.position.y > rail.y + 5, 'Rail blocked the arcade approach');
+      }
+    }
+    const reached = new Set([map.nodes[0]]);
+    for (const node of reached) for (const other of node.next) reached.add(other);
+    assert.equal(reached.size, map.nodes.length);
+    for (const {x, z, w, d} of pavement(map.walls)) {
+      for (let i = -5; i <= 5; i++) {
+        const rail = route.atZ(z + d*i/10);
+        assert(Math.abs(rail.x - x) - w/2 > 2.5, 'Train clipped a maze wall');
+      }
+    }
+    const bugs = traffic(map, route, seed);
+    assert(bugs.length >= 24);
+    for (const {steps} of bugs) {
+      steps.slice(1).forEach((b, i) => assert(b === steps[i] || steps[i].next.includes(b)));
+    }
+    for (let i = 0; i < bugs[0].steps.length * 2 - 1; i++) {
+      // Check the midpoint too, to catch two robots exchanging places.
+      const bodies = bugs.map(b => bugPosition(b, chaseStart + i*moveTime/2));
+      for (const [j, p] of bodies.entries()) {
+        assert(Math.abs(route.atZ(p.z).x - p.x) > 5);
+        for (let k = 0; k < j; k++) assert(p.distanceTo(bodies[k]) > 5);
+      }
+    }
+    const next = new Route(index + 1);
+    const delta = route.at(HALFWAY).sub(next.at(HALFWAY - LEG));
+    for (let i = HALFWAY - 142; i <= HALFWAY + 142; i += 2) {
+      assert(route.at(i).sub(next.at(i - LEG)).distanceTo(delta) < 1e-7);
+      assert(route.frame(i).f.distanceTo(next.frame(i - LEG).f) < 1e-7);
+    }
+  }
+  console.log('Verified five connected mazes, robot paths, track clearance and orbital departures');
+}
+
+{
+  const { checkpoints, blocks, rocks, bugs, strikes, creditTime } = await import('./src/arcade/round.js');
+  const { quarter } = await import('./src/arcade/cabinet.js');
+  const { lockOn } = await import('./src/arcade/king.js');
+  const { landing, jumpAt } = await import('./src/arcade/leap.js');
+  const { flightPlan, beetleAt } = await import('./src/arcade/squadron.js');
+  const { launch } = await import('./src/arcade/blasters.js');
+  const { stones } = await import('./src/arcade/drift.js');
+  const route = new Route(arcade);
+  // The coin must finish turning before its leading edge reaches the slot.
+  assert(quarter(creditTime - .08).p.z > 17.1 + 2.61);
+  assert(quarter(creditTime + .03).p.z < 17.1 - 2.60);
+  for (let i = -8; i <= 3; i++) {
+    const {p, flip, spin} = quarter(creditTime + i/100);
+    assert.equal(p.x, 6.8);
+    assert.equal(p.y, -30.01);
+    assert(Math.abs(flip + Math.PI/2) + Math.abs(spin) < 1e-6);
+  }
+  for (const t of checkpoints) {
+    const jump = jumpAt(route, t);
+    assert.equal(jump.rise, 0);
+    assert(jump.p.distanceTo(landing(route, t)) < .7);
+    assert(jump.p.distanceTo(jumpAt(route, t - .001).p) < .03);
+  }
+  for (const t of blocks) assert.equal(jumpAt(route, t).rise, 1);
+  const fleet = flightPlan(route).filter(f => f.hit);
+  const belt = stones(route, 1);
+  assert.deepEqual(belt.map(f => f.hit), rocks);
+  assert.deepEqual(fleet.map(f => f.hit).sort((a, b) => a - b), bugs);
+  for (const f of fleet) assert(beetleAt(f, f.hit).distanceTo(f.p) < 1e-5);
+  for (const target of [...belt, ...fleet, ...strikes.map(lockOn)]) {
+    const radius = target.r ? target.r*.812 : 0;
+    for (const side of [-1, 1]) {
+      const {from, to, start, hit} = launch(route, {...target, r: radius}, side);
+      assert(Math.abs(to.distanceTo(target.p) - radius) < 1e-5);
+      assert(start < hit && from.z > to.z);
+      for (let i = 0; i <= 50; i++) {
+        const p = from.clone().lerp(to, i/50);
+        const s = SPEED*(start + (hit - start)*i/50);
+        const track = route.atZ(p.z);
+        if (track.s > s && track.s < s + 39 && Math.abs(track.x - p.x) < 2.75) {
+          assert(p.y - track.y > 6, 'Laser hit the train');
+        }
+      }
+    }
+  }
+  console.log('Verified the coin slot, spring landings, prize blocks and shots at rocks, robots and the boss');
+}
+
+{
+  const { quarterMoon } = await import('./src/arcade.js');
+  const { scoreboard } = await import('./src/arcade/display.js');
+  const { disposeTree } = await import('./src/math.js');
+  const mock = {...view, u: {resolution: {value: v(1280, 720)}}, compileArcade(programs) {
+    if (this.arcadeFX) return;
+    this.arcadeFX = {};
+    for (const [name, {vs, fs, uniforms = {}}] of Object.entries(programs)) {
+      assert(vs.includes('void main') && fs.includes('void main'));
+      this.arcadeFX[name] = new Rail3D.ShaderMaterial({uniforms});
+    }
+  }};
+  let atlas;
+  for (const lap of [0, 1]) {
+    const index = arcade + lap*circuit, route = new Route(index);
+    const ground = new Rail3D.Group(), atmos = new Rail3D.Group();
+    const land = {route, ground, atmos, seed: 42565 + index*124321, updaters: [], view: mock};
+    const prior = Shape.tile;
+    try {
+      Shape.tile = !!lap;
+      for (const step of quarterMoon(land)) {}
+    } finally { Shape.tile = prior; }
+    if (atlas) assert.equal(mock.arcadeAtlas, atlas);
+    atlas = mock.arcadeAtlas;
+    const aspect = lap ? 9/16 : 16/9;
+    mock.u.resolution.value.set(lap ? 720 : 1280, lap ? 1280 : 720);
+    for (const group of [ground, atmos]) group.traverse(({geometry: g}) => {
+      if (!g) return;
+      assert(g.attributes.position.count > 0);
+      for (const a of Object.values(g.attributes)) assert(a.array.every(Number.isFinite));
+      if (g.index) assert(g.index.array.every(i => i < g.attributes.position.count));
+    });
+    for (let tick = -90; tick < 540; tick++) {
+      const t = SECONDS*index + tick/20, state = timeline(t);
+      state.wave = state.age - land.round.last;
+      follow(camera, route, state, aspect);
+      for (const draw of land.updaters) draw(state);
+      if (tick % 17 === 0 && lap && mock.arcadePlay) mock.arcadePlay(t);
+      if (tick === -20) assert.equal(mock.arcadeFX.tube.uniforms.paid.value, lap ? 1 : 0);
+      if (tick === 460) assert.equal(state.arcadeStars, lap ? 3 : 0);
+      for (const batch of [land.sprites, land.counter]) {
+        assert(batch.count < batch.limit);
+        if (tick % 11 === 0) for (const a of batch.attrs) {
+          assert(a.array.subarray(0, a.itemSize*batch.count).every(Number.isFinite));
+        }
+      }
+      for (const m of land.cast.meshes) {
+        assert(m.count <= m.instanceMatrix.count);
+        if (tick % 11 === 0) assert(m.instanceMatrix.array.subarray(0, 16*m.count).every(Number.isFinite));
+      }
+    }
+    assert.equal(mock.arcadePlay, null);
+    // Check the actual sprite extents of the counter and both endings.
+    // The pixel scale rounds to whole numbers at different aspect ratios.
+    const {counter} = land;
+    for (const [w, h] of [[320, 568], [384, 836], [448, 448], [568, 320], [1920, 1080], [3440, 1440]]) {
+      mock.u.resolution.value.set(w, h);
+      for (const age of [1.1, 8.4, 16.2, 23.72, 24.28]) {
+        counter.begin();
+        scoreboard(land, age);
+        assert(counter.count >= 10);
+        for (let i = 0; i < counter.count; i++) {
+          const x = counter.center.getX(i), y = counter.center.getY(i);
+          assert(Math.abs(counter.across.getX(i))/2 <= Math.min(x, w - x));
+          assert(Math.abs(counter.rise.getY(i))/2 <= Math.min(y, h - y));
+        }
+      }
+    }
+    land.replay();
+    assert.equal(land.round.score(24), 16000);
+    mock.preview = true;
+    mock.u.resolution.value.set(448, 448);
+    const demo = timeline(index*SECONDS + 1.1);
+    demo.wave = Infinity;
+    follow(camera, route, demo, 1);
+    for (const draw of land.updaters) draw(demo);
+    assert.equal(mock.arcadePlay, null);
+    assert.equal(land.counter.count, 7); // Just 1UP and the six digits.
+    mock.preview = false;
+    disposeTree(ground);
+    disposeTree(atmos);
+  }
+  atlas.texture.dispose();
+  for (const material of Object.values(mock.arcadeFX)) material.dispose();
+  console.log('Verified arcade construction, sprite atlas, bonus effects, scoreboard framing, tile mode and replay');
+}
+
+{
+  const { checkpoints, fireTime, rocks, bugs, strikes } = await import('./src/arcade/round.js');
+  const { laser, spring, swoop, ping, chipSamples } = await import('./src/arcade/chip.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled: true, active: true, ctx: {currentTime: 0, state: 'running'}});
+  const notes = [];
+  music.note = (n, t, gain, duration, voice, pan = 0) => {
+    assert(Number.isFinite(n + t) && gain > 0 && duration > 0 && Math.abs(pan) <= 1);
+    notes.push({n, t, voice});
+  };
+  music.tap = (t, gain, rate) => assert(Number.isFinite(t) && gain > 0 && rate > 0);
+  const cue = (voice, at) => notes.filter(q => q.voice === voice && Math.abs(q.t - at) < 1e-6);
+  for (const lap of [0, 1]) {
+    notes.length = 0;
+    music.arcadeStars = lap*3;
+    for (let i = -9; i < 80; i++) music.step((arcade + lap*circuit)*120 + i, i*beat);
+    for (const t of [...rocks, ...bugs, ...strikes]) assert.equal(cue(laser, fireTime(t)).length, 1);
+    for (const t of checkpoints.slice(0, 4)) assert.equal(cue(spring, t + .143).length, 1);
+    assert.equal(cue(spring, checkpoints[4]).length, 1);
+    assert.equal(cue(ping, 77*beat).length, lap);
+  }
+  for (const [age, voice] of [[2, swoop], [8, spring], [16, laser]]) {
+    notes.length = 0;
+    music.elapsed = arcade*SECONDS + age;
+    music.greeting(false);
+    assert.equal(notes[0].voice, voice);
+  }
+  for (const rate of [44100, 48000]) for (const shape of [{}, {triangle: true}, {saw: true}, {noise: true}]) {
+    const wave = chipSamples(rate, 78, .21, shape);
+    assert(wave.every(a => Number.isFinite(a) && Math.abs(a) < 2));
+    assert(wave.some(a => Math.abs(a) > .1));
+    assert(Math.abs(wave[0]) + Math.abs(wave.at(-1)) < 1e-6);
+  }
+  console.log('Verified chip voices, jump and laser cues, bonus replies and both endings');
+}
+
+// The approach, wheel motion, deck, train and departure are all
+// measured in the same moving frame. Check both ends of the handoff.
+{
+  const { crossing } = await import('./src/skywhale/line.js');
+  const route = new Route(skywhale);
+  const spin = (crossing(28).travel - crossing(-6).travel) / (.966 * 2 * Math.PI);
+  assert(Math.abs(spin - Math.round(spin)) < 1e-9);
+  for (const leg of [skywhale - 1, skywhale, skywhale - 1 + circuit, skywhale + circuit]) {
+    const out = new Route(leg), next = new Route(leg + 1);
+    const offset = out.at(HALFWAY).sub(next.at(HALFWAY - LEG));
+    for (let i = HALFWAY - 120; i < HALFWAY + 120; i += 2) {
+      assert(out.at(i).sub(next.at(i - LEG)).distanceTo(offset) < 1e-7);
+    }
+  }
+  let low = Infinity, high = -Infinity;
+  for (let i = -240; i <= 1590; i++) {
+    const age = i / 60, state = timeline(skywhale * SECONDS + age);
+    const {ferry, s} = state;
+    const speed = state.v - (crossing(age + .001).travel - crossing(age - .001).travel) * 500;
+    assert(speed > 2.5 && speed < 88);
+    const line = route.aboard(ferry);
+    const stern = line.at(ferry.center - 48), bow = line.at(ferry.center + 48);
+    assert(Math.abs(bow.distanceTo(stern) - 96) < 1e-8);
+    assert(Math.abs(line.at(ferry.center).y - ferry.lift) < 1e-8);
+    if (age > 1 && age < 19.8) {
+      assert(s - ferry.center >= -48 && s + 38.42 - ferry.center <= 48);
+      low = Math.min(low, ferry.lift);
+      high = Math.max(high, ferry.lift);
+    }
+    for (let dx of [0, 19.21, 38.42]) {
+      const d = s + dx - ferry.center;
+      if (Math.abs(d) > 48) continue;
+      assert(line.at(s + dx).distanceTo(stern.clone().lerp(bow, .5 + d/96)) < 1e-7);
+    }
+  }
+  assert(low < -7 && high > 9);
+  assert.equal(timeline(skywhale*SECONDS - 2.84).space, 0);
+  console.log('Verified rolling wheel speed, saddle alignment, heave and both orbital handoffs');
+}
+
+{
+  const { cloudback } = await import('./src/skywhale.js');
+  const { section, tip, greeting } = await import('./src/skywhale/body.js');
+  const { disposeTree } = await import('./src/math.js');
+  for (const lap of [0, 1]) {
+    const index = skywhale + lap * circuit, route = new Route(index);
+    const mat = new Rail3D.MeshBasicMaterial();
+    const mock = {camera, surface: mat, tile: !!lap, whaleFX: {},
+      compileWhale(programs) {
+        for (const [name, {vs, fs, uniforms}] of Object.entries(programs)) {
+          assert(vs.includes('void main') && fs.includes('void main'));
+          this.whaleFX[name] = new Rail3D.ShaderMaterial({uniforms: uniforms ?? {}});
+        }
+      }
+    };
+    const root = new Rail3D.Group(), sky = new Rail3D.Group();
+    const models = new Map(), props = new Instances(root, mat), islands = [];
+    const land = {route, view: mock, ground: root, atmos: sky, seed: 42565 + index*124321, updaters: [],
+      put(key, make, ...args) {
+        if (key.startsWith('cliff')) {
+          const [top, scale] = args;
+          const base = top.clone().add(v(0, -scale.y / 2, 0));
+          islands.push(new Rail3D.Box3().setFromCenterAndSize(base, v(scale.x*2, scale.y, scale.z*2)));
+        }
+        if (!models.has(key)) models.set(key, make().geometry());
+        props.put(models.get(key), ...args);
+      }
+    };
+    const before = Shape.tile;
+    try {
+      Shape.tile = !!lap;
+      for (const _ of cloudback(land)) {}
+      props.finish();
+    } finally { Shape.tile = before; }
+    const main = [], calf = [];
+    for (const group of [root, sky]) group.traverse(node => {
+      const g = node.geometry;
+      if (!g) return;
+      if (g.index) assert(g.index.array.every(i => i < g.attributes.position.count));
+      for (const attr of Object.values(g.attributes)) assert(attr.array.every(Number.isFinite));
+      const n = g.attributes.normal;
+      if (n) for (let i = 0; i < n.count; i++) {
+        assert(n.getX(i)**2 + n.getY(i)**2 + n.getZ(i)**2 > .5, 'Missing normal at ' + i);
+      }
+      if (g.attributes.skin) (g.attributes.skin.getW(0) ? calf : main).push(node);
+    });
+    assert.equal(main.length, 5);
+    assert.equal(calf.length, 10);
+    const carrier = main.find(m => m.geometry.attributes.skin.getZ(0) === 0).parent;
+    const port = main.find(m => m.geometry.attributes.skin.getZ(0) === 1 && m.parent.position.x < 0);
+    const leader = calf.filter(m => m.geometry.attributes.skin.getZ(0) === 0)
+      .map(m => m.parent).sort((a, b) => b.scale.x - a.scale.x)[0];
+    const flipper = new Rail3D.Box3(), swimmer = new Rail3D.Box3();
+    const anchor = v(), end = v();
+    const local = new Rail3D.Matrix4(), inv = new Rail3D.Matrix4(), point = v();
+    let active = 0;
+    for (let tick = -80; tick <= 546; tick++) {
+      const age = tick/20, state = timeline(index*SECONDS + age);
+      const line = route.aboard(state.ferry);
+      // Cross on the return stroke, once gliding and once mid-roll.
+      state.wave = age >= 16.8 ? (lap ? age - 16.8 : 100) : (age + 4) % 4;
+      follow(camera, line, state, lap ? .45 : 16/9);
+      mock.keeperTarget = null;
+      for (const update of land.updaters) update(state);
+      root.updateMatrixWorld(true);
+      if (age >= 16.8 && age <= 20.3) {
+        flipper.setFromObject(port, true);
+        swimmer.setFromObject(leader, true);
+        assert(swimmer.min.y > flipper.max.y + 2, 'Calf met the rising flipper at ' + age);
+      }
+      if (age >= 21) {
+        swimmer.setFromObject(leader, true);
+        assert(islands.every(b => !b.intersectsBox(swimmer)), 'Calf grazed an island at ' + age);
+      }
+      if (age < -3.4 || age > 22.7) continue;
+      const targets = mock.keeperTarget;
+      assert(targets.length >= 20 && targets.every(c => c.radius > 0));
+      active++;
+      inv.copy(carrier.matrixWorld).invert();
+      for (const offset of [-48, 0, 48]) {
+        const p = line.at(state.ferry.center + offset).applyMatrix4(inv);
+        assert(p.distanceTo(v(0, 0, -offset)) < 1e-6);
+      }
+      for (const m of main) {
+        const {position, skin, normal} = m.geometry.attributes;
+        local.multiplyMatrices(inv, m.matrixWorld);
+        if (tick % 40 === 0) {
+          assert(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+        }
+        if (skin.getZ(0) === 1) {
+          // The air trail uses fewer joints than the skin. Its origin
+          // should remain within a few centimetres of the tip.
+          const side = Math.sign(m.parent.position.x);
+          tip(anchor, age, side, greeting(state.wave));
+          const edge = position.count - 28;
+          end.fromBufferAttribute(position, edge)
+            .lerp(point.fromBufferAttribute(position, edge + 14), .5).applyMatrix4(local);
+          assert(anchor.distanceTo(end) < .04);
+          for (let j = 0; j < skin.count && skin.getX(j) === 0; j++) {
+            point.fromBufferAttribute(position, j).applyMatrix4(local);
+            const [,top,bottom,width] = section(point.z);
+            const y = (2*point.y-top-bottom)/(top-bottom);
+            assert((point.x/width)**2 + y*y < .99, 'Flipper disconnected at ' + age);
+          }
+        }
+        if (age < 3.4) {
+          for (let j = 0; j < position.count; j++) {
+            point.fromBufferAttribute(position, j).applyMatrix4(local);
+            if (point.z > 47.9 && Math.abs(point.x) < 2.55) assert(point.y < -4);
+          }
+        }
+        if ([172, 181, 198].includes(tick)) {
+          for (const aspect of [.38, 9/16, 1, 1.5, 16/9, 2.39]) {
+            follow(camera, line, state, aspect);
+            for (let j = 0; j < position.count; j += 3) {
+              point.fromBufferAttribute(position, j).applyMatrix4(m.matrixWorld).project(camera);
+              assert(Math.max(Math.abs(point.x), Math.abs(point.y)) < .97,
+                'Cropped the whale in broadside view, aspect ' + aspect);
+            }
+          }
+        }
+      }
+    }
+    assert(active > 500);
+    disposeTree(root);disposeTree(sky);
+    for (const m of Object.values(mock.whaleFX)) m.dispose();
+    mat.dispose();
+  }
+  console.log('Verified both skywhale builds, pod clearance, flipper wakes, moving contacts and wide views');
+}
+
+{
+  const { breaths } = await import('./src/skywhale/breath.js');
+  const { starNotes, starDelay, starStep } = await import('./src/skywhale/score.js');
+  const { skin } = await import('./src/skywhale/skin.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled:true, active:true, ctx:{currentTime:0, state:'running'}});
+  const spray = [], voices = [], song = [];
+  music.note = (n, t, gain, len, tone) => {
+    assert(Number.isFinite(n+t) && gain > 0 && len > 0);
+    if (tone === 'box') song.push([n,t]);
+  };
+  music.bell = music.tap = () => {};
+  music.hiss = (t, gain, hz) => { if (hz === 437) spray.push(t); };
+  music.glide = (t, len, tones, gain, a, b) => {
+    assert(tones.every(hz => hz > 0 && hz < 3000));
+    assert(Number.isFinite(t) && gain > 0 && len > 0 && Math.abs(a) <= 1 && Math.abs(b) <= 1);
+    voices.push({t, len, a});
+  };
+  for (const lap of [0, 1]) {
+    const index = skywhale + lap*circuit;
+    spray.length = voices.length = 0;
+    for (let i = -8; i < 80; i++) music.step(index*120 + i, i*beat);
+    assert.deepEqual(spray, breaths.map(i => i*beat));
+    assert(voices.some(c => c.len > 2 && c.a > 0) && voices.some(c => c.len < 1 && c.a < 0));
+    voices.length = song.length = 0;
+    music.elapsed = index*SECONDS + 8.83;
+    music.greeting(false);
+    assert.equal(song.length, 7);
+    assert.equal(skin.uniforms.melody.value.length, song.length);
+    for (const [i, [pitch, start]] of song.entries()) {
+      assert.equal(pitch, starNotes[i]);
+      assert(Math.abs(start - (.012 + starDelay + i*starStep)) < 1e-7);
+    }
+    assert(voices.some(c => c.a > 0) && voices.some(c => c.a < 0));
+  }
+  console.log('Verified skywhale calls, spout timing and seven-note constellation replies');
+}
+
+// Exercise the actual city and animated models in both the full viewer
+// and the lighter gallery. No WebGL context is needed for the poses.
+{
+  const { thousandLanterns } = await import('./src/lanterns.js');
+  const { canWave } = await import('./src/lanterns/line.js');
+  const { answer } = await import('./src/lanterns/flight.js');
+  const { soar } = await import('./src/lanterns/roc.js');
+  const { heightAt, corner } = await import('./src/lanterns/silk.js');
+  const { disposeTree } = await import('./src/math.js');
+  assert.equal(answer(0, 3), 0);
+  assert.equal(answer(-2.1, .89), 0); // A wave in orbit doesn't carry over.
+  assert.equal(answer(25, .86), 1);
+  assert.equal(answer(26, 1), 0);
+  assert.equal(soar(19).k, 0);
+  assert(soar(21.5).k > 1 && soar(26).p.y > soar(22).p.y);
+  for (const lap of [0, 1]) {
+    const index = lanterns + lap*circuit, route = new Route(index);
+    const seed = 42565 + index*124321;
+    const ground = new Rail3D.Group(), atmos = new Rail3D.Group();
+    const models = new Map(), material = new Rail3D.MeshBasicMaterial();
+    const props = new Instances(ground, material);
+    const bulbs = Array.from({length:6}, () => new Rail3D.Vector4());
+    const view = {camera, surface:material, terrain:material, tile:!!lap,
+      u:{fanous:{value:bulbs}}, lanternFX:{},
+      compileLanterns(effects) {
+        for (const [id, {vs, fs}] of Object.entries(effects)) {
+          assert(vs.includes('void main') && fs.includes('void main'));
+          this.lanternFX[id] = new Rail3D.ShaderMaterial();
+        }
+      }
+    };
+    const land = {ground, atmos, route, view, seed, rand:rng(seed), props, updaters:[],
+      model(key, make) {
+        if (!models.has(key)) models.set(key, make().geometry());
+        return models.get(key);
+      },
+      put(key, make, ...args) { props.put(this.model(key, make), ...args); },
+      actor(key, make, p, size, yaw) {
+        const m = new Rail3D.Mesh(this.model(key, make), material);
+        m.position.copy(p);
+        m.rotation.y = yaw;
+        m.scale.setScalar(size);
+        ground.add(m);
+        return m;
+      }
+    };
+    const previous = Shape.tile;
+    try {
+      Shape.tile = view.tile;
+      for (const _ of thousandLanterns(land)) {}
+    } finally { Shape.tile = previous; }
+    // The gate and the bracketed lamps must clear the full train.
+    const p = v();
+    for (const name of ['city gate', 'pier lamps']) {
+      const g = models.get(name), vertices = g.attributes.position;
+      for (const matrix of props.items.get(g)) for (let j = 0; j < vertices.count; j++) {
+        p.fromBufferAttribute(vertices, j).applyMatrix4(matrix);
+        const line = route.atZ(p.z);
+        if (p.y > line.y - .34 && p.y < line.y + 6.4) assert(Math.abs(line.x - p.x) > 2.55);
+      }
+    }
+    props.finish();
+    for (const group of [ground, atmos]) group.traverse(({geometry:g}) => {
+      if (!g) return;
+      if (g.index) assert(g.index.array.every(i => i < g.attributes.position.count));
+      for (const attr of Object.values(g.attributes)) assert(attr.array.every(Number.isFinite));
+    });
+    const cloth = ground.children.find(m => m.material === view.lanternFX.silk);
+    const sparks = atmos.children.find(m => m.material === view.lanternFX.sparks).geometry;
+    const tick = (age, wave = Infinity) => {
+      const state = timeline(index*SECONDS + age);
+      state.wave = wave;
+      follow(camera, route, state, lap ? 9/20 : 16/9);
+      view.keeperTarget = null;
+      for (const step of land.updaters) step(state);
+      return view.keeperTarget;
+    };
+    let crowd = 0;
+    const dyes = new Set(), loom = cloth.geometry.attributes.loom;
+    for (let i = -32; i <= 269; i++) {
+      const age = i/10, targets = tick(age);
+      assert.equal(!!targets, canWave(timeline(index*SECONDS + age).age));
+      assert(bulbs.every(b => Number.isFinite(b.x+b.y+b.z+b.w) && b.w >= 0));
+      assert(sparks.drawRange.count < sparks.index.count);
+      if (!targets) continue;
+      assert.equal(targets.length, cloth.count);
+      crowd = Math.max(crowd, targets.length);
+      for (let j = 0; j < targets.length; j++) {
+        const {node, radius} = targets[j];
+        dyes.add(loom.getY(j));
+        assert(radius > 0 && node.matrixWorld.elements.every(Number.isFinite));
+        if (radius < 1) continue;
+        p.setFromMatrixPosition(node.matrixWorld);
+        for (const other of targets.slice(j+1)) {
+          if (other.radius < 1) continue;
+          const q = v().setFromMatrixPosition(other.node.matrixWorld);
+          assert(q.distanceTo(p) > .92*(radius + other.radius), 'Carpet crossing at ' + age);
+        }
+      }
+      if (age >= -2.46 && age <= SURFACE) {
+        const mat = targets[0].node.matrixWorld, clock = loom.getX(0);
+        // Keep the rider in view through the bank over the rooftops.
+        p.set(0,1.6,0).applyMatrix4(mat).project(camera);
+        assert(Math.max(Math.abs(p.x), Math.abs(p.y)) < .84 && Math.abs(p.z) < 1);
+        assert.equal(heightAt(0,0,clock), 0);
+        // Leave room for the city even at the closest pass. Projected
+        // coordinates span two units from the bottom to the top.
+        const head = v(0,3.32,0).applyMatrix4(mat).project(camera);
+        for (const x of [-1,1]) for (const z of [-1,1]) {
+          const q = corner(x,z,clock).applyMatrix4(mat), line = route.atZ(q.z);
+          assert(q.y > line.y + 6.4 || Math.abs(q.x - line.x) > 2.55);
+          assert((head.y - q.project(camera).y)/2 < .37, 'Lead carpet too close at ' + age);
+        }
+      }
+    }
+    assert(crowd >= 5 && dyes.size === 4);
+    const replay = () => tick(16.4, .92).map(t => t.node.matrixWorld.toArray());
+    const first = replay();
+    assert.notDeepEqual(tick(16.4)[0].node.matrixWorld.toArray(), first[0]);
+    tick(24.94);
+    assert.deepEqual(replay(), first);
+    disposeTree(ground);
+    disposeTree(atmos);
+    for (const m of [material, ...Object.values(view.lanternFX)]) m.dispose();
+  }
+  console.log('Verified A Thousand Lanterns, gate and carpet clearance, rider framing and replay');
+}
+
+{
+  const { replyNotes, noteGap } = await import('./src/lanterns/score.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled:true, active:true, ctx:{currentTime:0, state:'running'}});
+  const picks = [], boxes = [], flute = [];
+  music.bell = music.tap = music.hiss = () => {};
+  music.note = (n,t,gain,len,tone) => {
+    assert(Number.isFinite(n+t) && gain > 0 && len > 0);
+    if (tone === 'oud') picks.push(n);
+    if (tone === 'box') boxes.push([n,t]);
+  };
+  music.glide = (t,len,hz,gain,a,b,tone) => {
+    assert(hz.every(n => n > 0 && n < 3000));
+    assert(len > 0 && gain > 0 && Math.abs(a) <= 1 && Math.abs(b) <= 1);
+    if (tone === 'pipe' && len > beat) flute.push(t);
+  };
+  const scores = [];
+  for (const index of [lanterns, lanterns+circuit]) {
+    picks.length = boxes.length = flute.length = 0;
+    for (let i = -8; i < 80; i++) music.step(index*120 + i, i*beat);
+    assert(picks.length > 60 && flute.length > 16 && boxes.length > 20);
+    scores.push(picks.slice());
+    boxes.length = 0;
+    music.elapsed = index*SECONDS + 5;
+    music.greeting(false);
+    assert.equal(boxes.length, 9);
+    for (const [i, [n,t]] of boxes.entries()) {
+      assert.equal(n, replyNotes[i]);
+      assert(Math.abs(t - (.012 + noteGap*i)) < 1e-7);
+    }
+  }
+  assert.notDeepEqual(scores[0], scores[1]);
+  console.log('Verified the night and dawn scores and nine-chime lantern greeting');
+}
+
+{
+  const { petriPassage } = await import('./src/petri.js');
+  const { bottom, closure, dishCenter, dropX, dropZ, inDrop, lip, radius, splash } = await import('./src/petri/line.js');
+  const { fission, motherPosition } = await import('./src/petri/cells.js');
+  const { bearPose } = await import('./src/petri/bear.js');
+  const { dropPose } = await import('./src/petri/dropper.js');
+  const { disposeTree } = await import('./src/math.js');
+  assert.equal(fission(4), 0);
+  assert.equal(fission(closure), 1);
+  assert(fission(closure+1) > 1 && fission(closure+1) < fission(closure+3));
+  const { release } = dropPose(splash);
+  const before = dropPose(release-.0001), after = dropPose(release+.0001);
+  assert(before.attached && !after.attached && Math.abs(after.height-before.height) < .001);
+  assert(Math.abs(dropPose(splash).height - dropPose(splash).r - 18.3) < .1);
+  assert.equal(dropPose(splash+1).r, 0);
+  for (const lap of [0, 1]) {
+    const index = petri + lap*circuit, route = new Route(index);
+    const atmos = new Rail3D.Group();
+    const view = {camera, dishFX:{}, compileDish(programs) {
+      for (const [name, {vs, fs}] of Object.entries(programs)) {
+        assert(vs.includes('void main') && fs.includes('void main'));
+        this.dishFX[name] = new Rail3D.ShaderMaterial();
+      }
+    }};
+    const land = {atmos, route, view, seed:42565+index*124321, updaters:[]};
+    const previous = Shape.tile;
+    try {
+      Shape.tile = !!lap;
+      for (const _ of petriPassage(land)) {}
+    } finally { Shape.tile = previous; }
+    const layers = new Set();
+    atmos.traverse(node => {
+      if (!node.geometry) return;
+      layers.add(node.material);
+      const {attributes, index} = node.geometry;
+      for (const a of Object.values(attributes)) assert(a.array.every(Number.isFinite));
+      if (index) assert(index.array.every(i => i < attributes.position.count));
+      if (attributes.limb) {
+        const ids = new Set();
+        for (let i = 0; i < attributes.limb.count; i++) ids.add(attributes.limb.getW(i));
+        for (let i = 1; i <= 8; i++) assert(ids.has(i), 'Missing water bear leg');
+      }
+    });
+    assert.deepEqual(layers, new Set(Object.values(view.dishFX)));
+    // Check the lowest point of the braided track on both approaches.
+    const crossings = new Set();
+    for (let j = -900; j <= 5150; j++) {
+      const s = j/10, p = route.frame(s).xyz(0,-3.6);
+      assert(p.y > bottom+6);
+      if (Math.abs(Math.hypot(p.x,p.z-dishCenter)-radius) < 2.5) {
+        assert(p.y > lip+1);
+        crossings.add(Math.sign(p.z-dishCenter));
+      }
+    }
+    assert.equal(crossings.size, 2);
+    const frame = (t, aspect) => {
+      const state = timeline(index*SECONDS+t);
+      follow(camera, route, state, aspect);
+      for (const update of land.updaters) update(state);
+      atmos.updateMatrixWorld(true);
+      return view.keeperTarget;
+    };
+    for (const aspect of [9/20, 4/3, 16/9, 21/9]) {
+      for (let i = -20; i <= 250; i++) {
+        const t = i/10, hits = frame(t,aspect);
+        assert.equal(!!hits, inDrop(t));
+        if (t < -1.8 || t > 21.5) continue;
+        assert(hits.length > 0, 'No tap targets under the microscope');
+        for (const {node, radius} of hits) {
+          assert(radius > 0 && node.matrixWorld.elements.every(Number.isFinite));
+        }
+        const bear = bearPose(route,t);
+        assert(bear.p.distanceTo(camera.position) > 24);
+        assert(Math.abs(route.atZ(bear.p.z).x-bear.p.x) > 20);
+        // All three set pieces must stay inside the narrow screen too.
+        if (t >= 5 && t <= closure+.3) {
+          const p = motherPosition(route,t).project(camera);
+          assert(Math.abs(p.x) < .79 && Math.abs(p.y) < .72 && p.z < 1);
+          const pair = hits.filter(e => e.kind === 4);
+          assert.equal(pair.length,2);
+          assert(pair.every(e => Math.abs(e.stage-fission(t)) < .0001));
+        }
+        if (t === 8) {
+          const [a,b] = hits.filter(e => e.kind === 4);
+          const p = v().setFromMatrixPosition(a.node.matrixWorld);
+          const q = v().setFromMatrixPosition(b.node.matrixWorld);
+          assert(p.distanceTo(q) > a.radius+b.radius, 'Daughter tap targets never separated');
+        }
+        if (t >= 13 && t <= 15.2) {
+          const head = v(-11,0,0).applyEuler(new Rail3D.Euler(bear.roll,bear.yaw,bear.bank,'YXZ'));
+          head.add(bear.p).project(camera);
+          assert(Math.abs(head.x) < .82 && Math.abs(head.y) < .74 && head.z < 1);
+        }
+        if (t >= release && t <= splash) {
+          const drop = v(dropX,dropPose(t).height,dropZ).project(camera);
+          assert(Math.abs(drop.x) < .75 && Math.abs(drop.y) < .85 && drop.z < 1);
+        }
+      }
+    }
+    const snapshot = t => {
+      frame(t,16/9);
+      const records = [];
+      atmos.traverse(n => {
+        records.push(n.visible,...n.matrixWorld.elements);
+        if (n.isInstancedMesh) {
+          assert(n.count <= n.instanceMatrix.count);
+          records.push(n.count,...n.instanceMatrix.array.subarray(0,16*n.count));
+        }
+      });
+      return records;
+    };
+    const initial = snapshot(closure);
+    snapshot(20.34);
+    assert.deepEqual(snapshot(closure), initial);
+    disposeTree(atmos);
+    for (const mat of Object.values(view.dishFX)) mat.dispose();
+  }
+  console.log('Verified both Petri Passage builds, glass clearance, fission, water bear, drop, taps and replay');
+}
+
+{
+  const { closure, splash } = await import('./src/petri/line.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music, {enabled:true, active:true, ctx:{currentTime:0, state:'running'}});
+  const times = [], parts = [], scores = [];
+  music.tap = music.hiss = music.bell = () => {};
+  music.note = (n,t,gain,duration,voice,pan) => {
+    assert(Number.isFinite(n+t) && gain > 0 && duration > 0 && Math.abs(pan) <= 1);
+    parts.push([n,t,voice]);
+  };
+  music.glide = (t,d,hz,gain,a,b) => {
+    assert(d > 0 && gain > 0 && Math.abs(a) <= 1 && Math.abs(b) <= 1);
+    assert(hz.every(f => f > 0 && f < 3000));
+    times.push(t);
+  };
+  for (const index of [petri,petri+circuit]) {
+    times.length = parts.length = 0;
+    for (let i = -8; i < 80; i++) music.step(index*120 + i,i*beat);
+    for (const cue of [closure,splash]) assert(times.some(t => Math.abs(cue-t) < .0001));
+    scores.push(parts.slice());
+    music.elapsed = index*SECONDS+8;
+    times.length = 0;
+    music.greeting(false);
+    assert.equal(times.length,6);
+    assert(times.every((t,j) => Math.abs(t-(.012+j*.103)) < .0001));
+  }
+  assert.notDeepEqual(scores[0],scores[1]);
+  console.log('Verified Petri Passage duet, splash cue and six-note fluorescence reply');
 }

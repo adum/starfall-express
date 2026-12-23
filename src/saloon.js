@@ -1,5 +1,7 @@
 import {T,v,axisX,axisY,axisZ,sin,cos,PI,TAU,max,min,lerp,dir,cross,place,clamp,smooth,tint,mod,windowed,mix,blend} from './math.js';
-import {inMoon,inJunction} from './line.js';
+import {inMoon,inJunction,inPetri} from './line.js';
+import {inDrop} from './petri/line.js';
+import {replyTime,withinEarshot} from './skywhale/line.js';
 import {atJunction,focus,hail} from './junction/hello.js';
 import {flyby,onApproach} from './moon-plan.js';
 import {pianoInput,shortcuts} from './piano-input.js';
@@ -195,6 +197,7 @@ export class Saloon {
          contact.rise=p.y;
        }
      }
+     if(!nearest&&view.arcadePlay)return this.guests.friend;
      return nearest;
    };
    const signal=contact=>{
@@ -204,18 +207,30 @@ export class Saloon {
      const t=this.time;
      // The passenger can keep waving while another alien answers.
      // Copy the ticket number only. Targets are re-used every frame.
-     const call=this.atJunction&&guest===this.guests.friend;
+     const friend=guest===this.guests.friend;
+     const play=view.arcadePlay&&friend;
+     const pod=this.podAge!=null&&friend;
+     const dish=this.dishAge!=null&&friend;
+     const call=this.atJunction&&friend;
      if(call){
        if(this.hail&&t-this.hail.time<.48)return;
        if(contact===guest&&this.stationVoice)contact=focus(this.stationVoice,view,this.stationPortrait);
        this.hail=hail(this.hail,t,contact);
+     }else if(play||pod||dish){
+       if(play&&!view.arcadePlay(t))return;
+       // A wave in orbit must not consume the first reply on landing.
+       const since=t-guest.start;
+       // After division both daughters can answer during a single arm wave.
+       if(dish&&since<.614&&inDrop(this.dishAge-since))return;
+       if(pod&&since<replyTime&&withinEarshot(this.podAge-since))return;
+       guest.start=t;
      }else if(t-guest.start<(guest.rearm||.264))return;
-     if(guest.end<t+.511)guest.start=t-.37*guest.weight;
+     if(!play&&!pod&&!dish&&guest.end<t+.511)guest.start=t-.37*guest.weight;
      const chime=t>guest.end-.715;
      guest.end=t+2.136;
-     if(call||chime)audio.greeting(guest.id==='cat',contact.voice,contact.pan,this.hail);
+     if(play||pod||dish||call||chime)audio.greeting(guest.id==='cat',contact.voice,contact.pan,this.hail);
    };
-   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the monster in Blackjaw Pass or press W to whistle at it. Tap Kingsmere Castle or press W for the royal fanfare and a flight of doves. Tap a campfire or press W in The Last Fires to call to the cloaked figures. Tap a solar flare or press W on the Sun to send up two fountains of plasma. Press W or tap an astronaut, rocket, rover or robot on the Moon for a jetpack flyby. Press W to greet Elsewhere Junction or tap a passenger, creature, train or portal for a reply. Tap a washer in The Star Laundry or press W to set the stars loose. Tap a stone face or press W in The Sleeping Court to stir the forest. In Glimmergill Caverns, tap a mushroom person or the fruit in the shrine, or press W to send tiny mushrooms floating up from the water. Tap a worker or press W at Redrock Oilfield for a wave and a burst of flame from the flare stacks. Tap a reader or press W in The Infinite Library to send a flock of books into the air. In The Mural Engine, tap a painting or press W to make the creatures dance alongside the train. On Mount Larkspur, press W or tap an eagle, hiker, cable car or the observatory to play a horn call and hear the echoes. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
+   canvas.setAttribute('aria-label','Starfall Express crossing planets. Select the traveler or press W to wave. Wave to Luce the sea dragon or ring the bells in Bellamar. Wave to the Whiteout Pass yeti, Storm Cape lighthouse, Grand Meridian clock, the crew and Baron in Gutterwick Sewers, the smith in Crown Ironworks, the radio moths in Lodestar Dunes, Pip in Thunderbell Isles, Maple the red panda in Voxel Vale, Oona the octopus in Pearl Reef, or Maestro Miso in Piano Palace. Press W or tap a giant in Rumble Rift to bounce the armies into the air. Tap the monster in Blackjaw Pass or press W to whistle at it. Tap Kingsmere Castle or press W for the royal fanfare and a flight of doves. Tap a campfire or press W in The Last Fires to call to the cloaked figures. Tap a solar flare or press W on the Sun to send up two fountains of plasma. Press W or tap an astronaut, rocket, rover or robot on the Moon for a jetpack flyby. Press W to greet Elsewhere Junction or tap a passenger, creature, train or portal for a reply. Tap a washer in The Star Laundry or press W to set the stars loose. Tap a stone face or press W in The Sleeping Court to stir the forest. In Glimmergill Caverns, tap a mushroom person or the fruit in the shrine, or press W to send tiny mushrooms floating up from the water. Tap a worker or press W at Redrock Oilfield for a wave and a burst of flame from the flare stacks. Tap a reader or press W in The Infinite Library to send a flock of books into the air. In The Mural Engine, tap a painting or press W to make the creatures dance alongside the train. On Mount Larkspur, press W or tap an eagle, hiker, cable car or the observatory to play a horn call and hear the echoes. In Quarter Moon Arcade, tap the game or press W to earn a bonus star on each of three stages. In Cloudback Crossing, tap a skywhale or press W for a song and a rainbow spout. In A Thousand Lanterns, tap a flying carpet or press W to send a spiral of lanterns into the sky. In Petri Passage, tap a microbe or press W to send a wave of fluorescence through the dish. Tap the piano keys or play A through K, with 2, 3, 5, 6 and 7 for the black keys. You can also tap a Thunderbell tower to ring the bells. Select the cat or press C to greet it.');
    canvas.setAttribute('aria-keyshortcuts','W C');
    canvas.tabIndex=0;
    canvas.addEventListener('pointermove',e=>{
@@ -261,6 +276,8 @@ export class Saloon {
    this.stationVoice=state.stationVoice;
    this.stationPortrait=state.stationPortrait;
    if(!this.atJunction)this.hail=null;
+   this.podAge=state.ferry&&withinEarshot(state.age)?state.age:null;
+   this.dishAge=inPetri(state.world)&&inDrop(state.age)?state.age:null;
    // Let the whole jetpack pass finish before calling the pilot back.
    this.guests.friend.rearm=inMoon(state.world)&&onApproach(state.age)?flyby:0;
    for(const id in this.guests){

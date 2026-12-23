@@ -2,12 +2,13 @@ import {T,TAU,sin,cos,rng,disposeTree} from './math.js';
 import {material} from './render.js';
 import {atmosphere} from './weather.js';
 import {wakeMaterial} from './wakes.js';
-import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold} from './starline.js';
+import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wormhole,fold,greatComet} from './starline.js';
 import {foldedRailway} from './fold.js';
 import {throat,throatMaterial} from './wormhole.js';
 import {Passage,spaceMaterial} from './astronomy.js';
 import {whalePod} from './leviathan.js';
 import {orrery} from './clocktower.js';
+import {cometMaterials,greatFlyby} from './comet.js';
 import {cometGarden} from './icefall.js';
 import {sunFleet} from './sunfleet.js';
 import {embers} from './cinder.js';
@@ -17,7 +18,8 @@ import {arcadia} from './arcadia.js';
 
 const passages={
  [shoal]:whalePod,[observatory]:orrery,[comets]:cometGarden,[flotilla]:sunFleet,
- [umbra]:embers,[express]:midnightLimited,[reef]:migration,[garden]:arcadia,[wormhole]:throat,[fold]:foldedRailway
+ [umbra]:embers,[express]:midnightLimited,[reef]:migration,[garden]:arcadia,[wormhole]:throat,[fold]:foldedRailway,
+ [greatComet]:greatFlyby
 };
 
 const streamV=`
@@ -81,6 +83,7 @@ export class Transit {
    this.streamMat=material(view.u,streamV,streamF,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,forceSinglePass:true});
    this.wakeMat=wakeMaterial(view);
    this.throatMat=throatMaterial(view);
+   this.comet=cometMaterials(view);
  }
  create(route,root){
    const mesh=stream(route,this.streamMat);
@@ -93,6 +96,7 @@ export class Transit {
      this.scene=new Passage(this.view,route,id,encounter(id),this.spaceMat);
      this.scene.wakeMat=this.wakeMat;
      this.scene.throatMat=this.throatMat;
+     this.scene.comet=this.comet;
      this.scene.root.visible=false;
      this.work=passages[this.scene.kind](this.scene);
    }

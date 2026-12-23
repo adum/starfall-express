@@ -135,7 +135,9 @@ export class Passage {
  // A luminous object gets a matching, depth-tested halo. A short offset
  // towards the eye puts the glow on the lamp's surface, outside its housing.
  lamp(node,p,r,c,alpha=.76,spark=.17,offset=.082){
-   this.flashes.push({node,p,r,c,alpha,spark,offset});
+   const flash={node,p,r,c,alpha,spark,offset};
+   this.flashes.push(flash);
+   return flash;
  }
  animate(fn){this.jobs.push(fn)}
  step(route,state){

@@ -1,0 +1,53 @@
+import {T,smooth} from './math.js';
+import {withinEarshot} from './skywhale/line.js';
+import {whaleBody,greeting} from './skywhale/body.js';
+import {slipstream,wake} from './skywhale/wake.js';
+import {breath,spout} from './skywhale/breath.js';
+import {isles,falls} from './skywhale/isles.js';
+import {bank,cloudBanks} from './skywhale/wind.js';
+import {skin} from './skywhale/skin.js';
+import {face} from './skywhale/face.js';
+import {harness} from './skywhale/harness.js';
+import {calf} from './skywhale/pod.js';
+import {signalCrew} from './skywhale/signal.js';
+import {saddle} from './skywhale/saddle.js';
+
+export function* cloudback(land){
+ const {view}=land;
+ view.compileWhale({skin,bank,falls,breath,wake});
+ cloudBanks(land);
+ slipstream(land);
+ yield;
+ const carrier=new T.Group();
+ carrier.userData.mobile=true;
+ land.ground.add(carrier);
+ const targets=[];
+ const body=whaleBody(carrier,view.whaleFX.skin,false,targets);
+ yield;
+ const look=face(carrier,view.surface);
+ yield;
+ harness(carrier,view.surface);
+ yield;
+ const flutter=saddle(carrier,view.surface);
+ yield;
+ const signal=signalCrew(carrier,view.surface,targets);
+ const mist=new T.Group();land.atmos.add(mist);
+ const breathe=spout(mist,view);
+ calf(land,true,targets);yield;
+ calf(land,false,targets);yield;
+ yield* isles(land);
+ land.updaters.push(({age:t,ferry,wave})=>{
+   if(withinEarshot(t))view.keeperTarget=targets;
+   const reply=greeting(wave??Infinity);
+   const dive=smooth(22.71,26.92,t);
+   carrier.position.set(0,ferry.lift-68*dive,-ferry.center);
+   carrier.rotation.x=ferry.pitch-.252*dive;
+   mist.position.copy(carrier.position);
+   mist.quaternion.copy(carrier.quaternion);
+   breathe(t,wave);
+   body(t,reply);
+   look(t,reply);
+   signal(t,reply);
+   flutter(t);
+ });
+}

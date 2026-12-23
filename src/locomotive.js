@@ -165,7 +165,8 @@ export class RollingStock {
      const p=lerp(a,b,.5);p.y+=.012*sin((s+car.z+state.world*1200)*.9);
      orient(this.groups[i],p,f,.006*sin(d*.6)*(1-space));
    }
-   let theta=-(s+state.world*1200)/.966;
+   // The deck moves under the drivers as the whale catches up to the train.
+   let theta=-(s+state.world*1200-(state.ferry?.travel??0))/.966;
    for(let wheel of this.wheels)wheel.rotation.x=theta;
    for(let k=0;k<2;k++){
      let a=theta+k*PI*.5;

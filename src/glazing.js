@@ -86,6 +86,15 @@ const paneFrag=`
      col=mix(col,vec3(.72,.909,.992)+.119*lattice.g,frost);
      alpha+=.525*frost;
    }
+   if(coma.w>0.){
+     vec3 ray=coma.xyz-P;
+     float lamp=coma.w/(1.+.000071*dot(ray,ray));
+     float fleck=pow(sat(dot(r,normalize(ray))),9.);
+     float stream=dot(r,normalize(ray+vec3(79.,-17.,-61.)));
+     float tail=pow(sat(stream),4.)*(.56+.37*sin(r.y*29.+passTime*6.));
+     col+=lamp*(cold*(1.14*fleck+.32*rim)+hot*.84*tail);
+     alpha+=lamp*(.234*fleck+.131*tail);
+   }
    if(tunnel>0.){
      float ray=2.1*passTime+1.4*r.x+6.9*r.y+1.61*r.z+1.09*st.x;
      float lace=pow(.5+.5*cos(2.*ray),8.);

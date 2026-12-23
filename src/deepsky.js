@@ -120,12 +120,21 @@ export const deepSky=`
 `;
 
 import {remoteLand} from './alien-light.js';
+export const orbitalLimb=`
+ float limbHeight(float x){
+   float level=smoothstep(721.,1098.,phase);
+   float horizonY=mix(-.85,-.10,level)-.08*x*x;
+   // On the comet crossing, keep the limb below the wake until
+   // the last slabs have swept overhead.
+   if(sector==GREAT_COMET)horizonY-=.32*(1.-smoothstep(895.,1048.,phase));
+   return horizonY;
+ }
+`;
 export const surfaceFromOrbit=`
+ ${orbitalLimb}
  vec3 homeward(vec3 stars,vec3 d){
    if(port==29.)return stars;
-   float level=smoothstep(721.,1098.,phase);
-   float horizonY=mix(-.85,-.10,level)-.08*d.x*d.x;
-   float d0=d.y-horizonY;
+   float d0=d.y-limbHeight(d.x);
    if(d0>.339)return stars;
    if(port==28.){
      float edge=d0-.006*(texture2D(grain,d.xz*4.).g-.5);

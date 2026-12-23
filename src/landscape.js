@@ -39,7 +39,11 @@ import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill,redrock,infiniteLibrary,muralEngine,mountLarkspur];
+import {petriPassage} from './petri.js';
+import {thousandLanterns} from './lanterns.js';
+import {cloudback} from './skywhale.js';
+import {quarterMoon} from './arcade.js';
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill,redrock,infiniteLibrary,muralEngine,mountLarkspur,quarterMoon,cloudback,thousandLanterns,petriPassage];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.
