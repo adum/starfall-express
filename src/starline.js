@@ -15,7 +15,7 @@ export const tourLength=paths[0].length;
 export function encounter(n){
  const tour=floor(n/tourLength);
  const plan=tour===0?0:tour===1?1:2+floor(hash(tour,9246,2)*4)%4;
- // The 41 stops already shift departures by eight places each lap.
+ // The 42 stops already shift departures by nine places each lap.
  // Keep the comet away from both ends of each tour, so two different
  // plans can't give the rider consecutive encounters.
  return paths[plan][mod(n,tourLength)];

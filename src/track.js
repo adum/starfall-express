@@ -23,7 +23,7 @@ import {libraryTurn,libraryView} from './library/line.js';
 import {basinTurn,basinView} from './oilfield/line.js';
 import {cavernTurn,cavernView} from './caverns/line.js';
 import {jungleTurn,jungleView} from './jungle/line.js';
-import {inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
+import {inCanyon,inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inBellamar} from './line.js';
 import {hallTurn,hallShift,hallSpeed,timeInHall} from './meridian-base.js';
 import {capeTurn} from './headlands.js';
 import {gutterTurn,lockShift,lockSpeed,wickView} from './wick-route.js';
@@ -33,6 +33,7 @@ import {subwayTurn,enclosed} from './district.js';
 import {camPhase,stroke} from './motion.js';
 import {airBend,encounter,wormhole,fold,entry,exit} from './starline.js';
 
+import {canyonTurn,canyonPitch,canyonView} from './canyon/line.js';
 import {dishTurn,dishRise,dishView} from './petri/line.js';
 import {gardenTurn,gardenRise,gardenView} from './lanterns/line.js';
 
@@ -65,15 +66,15 @@ export function timeline(t){
  const lens=sector===fold?windowed(590,703,935,1042,s):0;
  // Keep the hatches locked between flights. The jets light as the tail
  // breaks the surface and cut out again before the next dive.
- const whale=inSkywhale(w+k),dish=inPetri(w+k);
+ const canyon=inCanyon(w+k),whale=inSkywhale(w+k),dish=inPetri(w+k);
  const submerged=inReef(w+k),cam=dish||submerged||inSun(w+k)||inMoon(w+k)||inJunction(w+k)?stroke:camPhase(sec,w);
  return {world:w+k,flight:w,sec,age,ferry:whale?crossing(age):null,s:d,raw:s,v:junction?junctionSpeed(sec):maw?mawSpeed(sec):rift?rumbleSpeed(sec):palace?pianoSpeed(sec):reef?reefSpeed(sec):vale?valeSpeed(sec):squall?galeSpeed(sec):dunes?duneSpeed(sec):works?worksSpeed(sec):grotto?passSpeed(sec):concourse?hallSpeed(sec):sewer?lockSpeed(sec):18+boost*69,boost,cam,submerged,
     seal:smooth(.425,5.241,cam),deploy:smooth(.064,1.028,cam),tunnel,fold:lens,
-    fire:dish?windowed(25.26,26.94,32.16,33.45,sec):submerged?windowed(27.14,27.64,32.16,32.85,sec):windowed(23.25,24.3,32.2,35.85,sec),
+    fire:canyon?windowed(24.06,25.66,31.8,32.96,sec):dish?windowed(25.26,26.94,32.16,33.45,sec):submerged?windowed(27.14,27.64,32.16,32.85,sec):windowed(23.25,24.3,32.2,35.85,sec),
     // Clear orbital lighting before the picker opens at -2.84 s.
     // This lets the local shaders stay active while the long route links.
-    space:dish||whale||inLanterns(w+k)||inArcade(w+k)?windowed(513,680,950,1082,s):inMountain(w+k)?windowed(513,680,952,1046,s):submerged?windowed(561,680,950,1062,s):windowed(513,680,950,1110,s),
-    high:dish||whale||inLanterns(w+k)||inArcade(w+k)?windowed(466,619,958,1108,s):inMountain(w+k)?windowed(466,619,976,1075,s):submerged?windowed(528,626,1008,1106,s):windowed(466,619,1015,1155,s),
+    space:canyon||dish||whale||inLanterns(w+k)||inArcade(w+k)?windowed(513,680,950,1082,s):inMountain(w+k)?windowed(513,680,952,1046,s):submerged?windowed(561,680,950,1062,s):windowed(513,680,950,1110,s),
+    high:canyon||dish||whale||inLanterns(w+k)||inArcade(w+k)?windowed(466,619,958,1108,s):inMountain(w+k)?windowed(466,619,976,1075,s):submerged?windowed(528,626,1008,1106,s):windowed(466,619,1015,1155,s),
     passage:windowed(467,570,1035,1155,s),t};
 }
 function heading(s,i) {
@@ -83,6 +84,7 @@ function heading(s,i) {
  let a=sin(d*.02035+phase-.79)*.525+.132*sin(d*.0375-1.62-phase*.3);
  if(inLaundry(n)||inSkywhale(n))a=0;
  if(inLanterns(n))a=gardenTurn(d);
+ if(inCanyon(n))a=canyonTurn(d);
  if(inPetri(n))a=dishTurn(d);
  if(inArcade(n))a=arcadeTurn(d,n);
  if(inMountain(n))a=mountainTurn(d);
@@ -118,6 +120,7 @@ function pitch(s,index){
  let l=mod(s,LEG),k=min(l,2*HALFWAY-l);
  const flight=.87*smooth(428,567,k)*smooth(792,627,k)*(l>HALFWAY?-1:1);
  const leg=floor((s+384)/LEG);
+ if(inCanyon(index+leg))return canyonPitch(s-LEG*leg,flight);
  if(inPetri(index+leg))return flight*(1-windowed(-258,-137,452,556,s-LEG*leg));
  if(inLanterns(index+leg))return flight*(1-windowed(-224,-66,127,301,s-LEG*leg));
  if(inSkywhale(index+leg))return flight*(1-windowed(-249,-134,464,546,s-LEG*leg));
@@ -126,6 +129,7 @@ function pitch(s,index){
 }
 export class Route {
  constructor(index){
+   this.canyon=inCanyon(index);
    this.petri=inPetri(index);
    this.lanterns=inLanterns(index);
    this.skywhale=inSkywhale(index);
@@ -136,7 +140,7 @@ export class Route {
    this.points=[];
    const pt=this.points;
    const at=(s,p)=>{
-     const land=this.petri||this.lanterns||this.skywhale||this.arcade||this.mountain||this.magitech||this.library||this.oilfield||this.caverns||this.laundry||this.jungle||this.embers||this.castle||this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
+     const land=this.canyon||this.petri||this.lanterns||this.skywhale||this.arcade||this.mountain||this.magitech||this.library||this.oilfield||this.caverns||this.laundry||this.jungle||this.embers||this.castle||this.maw||this.rumble||this.piano||this.station||this.sewer||this.works?0:smooth(-150,-30,s)*smooth(540,392,s);
      return place(p,0,this.petri?dishRise(s):this.lanterns?gardenRise(s):this.arcade?arcadeRise(s):this.junction?junctionRise(s):this.moon?moonRise(s):this.sun?sunRise(s):this.reef?reefRise(s):this.vale?valeRise(s):this.squall?galeRise(s):land*(1.4*sin(s*.022)+.61*sin(s*.041+.6)),0);
    };
    pt[904]=at(0,v());
@@ -226,6 +230,7 @@ export function follow(camera,route,state,aspect){
  }
  const coast=route.bella&&bellamarView(camera,target,route,state,aspect,narrow,portrait);
  const laundry=route.laundry&&laundryView(camera,target,route,state,aspect,narrow,portrait);
+ const gorge=route.canyon&&canyonView(camera,target,route,state,aspect,narrow,portrait);
  const dish=route.petri&&dishView(camera,target,route,state,aspect,narrow,portrait);
  const garden=route.lanterns&&gardenView(camera,target,route,state,aspect,narrow,portrait);
  const whale=route.skywhale&&whaleView(camera,target,route,state,aspect,narrow,portrait);
@@ -253,12 +258,13 @@ export function follow(camera,route,state,aspect){
  camera.lookAt(target);
  const curve=cross(dir(route.at(s-5),route.at(s+7)),dir(route.at(s+16),route.at(s+28))).y;
  const roll=-(.075-.049*cape)*curve+fire*(sin(t*13)+sin(t*33))*.00092;
- camera.rotateZ(game?roll*(1-game.mixin):ascent?roll*(1-ascent.mixin):junction?roll*(1-junction.mixin):roll);
+ camera.rotateZ(gorge?roll*(1-gorge.mixin):game?roll*(1-game.mixin):ascent?roll*(1-ascent.mixin):junction?roll*(1-junction.mixin):roll);
  if(tunnel)camera.rotateZ(tunnel*.148*sin((state.raw-entry)*.026-.643));
  camera.fov=max(52.55+hall*(23.268+.13*narrow)-clock*2.384+2.144*gaze+storm*3.65+smooth(1,.48,aspect)*10-parlor*mix(2.66,5.746,smooth(.826,1.315,aspect)),Math.atan((.326+.115*hall)/aspect)*360/PI)+boost*4.15+state.seal*2.82-door*4.33+1.915*portrait*state.deploy;
  if(cape)camera.fov=mix(camera.fov,max(53.312+5.23*narrow+8*portrait,Math.atan(.486/aspect)*360/PI),cape);
  if(coast)camera.fov=mix(camera.fov,coast.fov,coast.mixin);
  if(laundry)camera.fov=mix(camera.fov,laundry.fov,laundry.mixin);
+ if(gorge)camera.fov=mix(camera.fov,gorge.fov,gorge.mixin);
  if(dish)camera.fov=mix(camera.fov,dish.fov,dish.mixin);
  if(garden)camera.fov=mix(camera.fov,garden.fov,garden.mixin);
  if(whale)camera.fov=mix(camera.fov,whale.fov,whale.mixin);

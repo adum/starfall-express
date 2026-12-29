@@ -1,5 +1,6 @@
 import {T,v,axisY,mix,sin,cos,PI,TAU,rng,clamp,place,min,max,lerp,hash} from './math.js';
 import {alpineClouds} from './mountain/air.js';
+import {canyonSky,banks} from './canyon/light.js';
 import {stageSky} from './petri/light.js';
 import {nightSky} from './lanterns/light.js';
 import {whaleSky} from './skywhale/light.js';
@@ -106,6 +107,7 @@ const skyFrag=`
  ${whaleSky}
  ${nightSky}
  ${stageSky}
+ ${canyonSky}
  ${midnight}
  ${binarySky}
  void main(){
@@ -126,6 +128,7 @@ const skyFrag=`
    }
    if(biome==30.)col=rooftopSky(d);
    else if(biome==31.)col=monsoon(d);
+   else if(biome==41.)col=desertAir(d);
    else if(biome==40.)col=labSky(d);
    else if(biome==39.)col=silkSky(d);
    else if(biome==38.)col=cloudSea(d);
@@ -236,13 +239,18 @@ const cloudVert=`
      if(biome==13.)opacity*=1.-incomingSnow();
      if(mirrorPass>.5)opacity=0.;
    }else{
-     float t=now*.0021;
+     float t=biome==41.?(now-36.*floor((now+6.)/36.))*.00038:now*.0021;
      mat2 rot=mat2(cos(t),sin(t),-sin(t),cos(t));
      center.xz=rot*center.xz;
      rt.xz=rot*rt.xz;
      up.xz=rot*up.xz;
      center.y-=altitude*.31;
      opacity=(biome==17.?.33:biome==16.?.294:biome==14.?.103:biome==13.?.64:biome==12.?.067:biome==7.||biome==8.?.15:biome==11.?.27:biome==2.||biome==5.?.32:.96)*(1.-high);
+   }
+   if(biome==41.){
+     rt*=sign(cos(origin.x+origin.y));
+     up*=.512+.139*sin(origin.z*.33);
+     opacity*=.483*(1.-stratus);
    }
    lightness=info.y;
    vec3 p=center+(rt*position.x+up*position.y*.5)*info.x;
@@ -256,6 +264,12 @@ const cloudFrag=`
  varying float opacity,lightness;
  void main(){
    vec4 c=texture2D(vapor,tex);
+   if(biome==41.){
+     vec4 fleck=texture2D(grain,tex*vec2(3.5,7.3));
+     vec4 cell=texture2D(grain,tex*vec2(1.154,1.273));
+     c.a*=smoothstep(.173,.518,.64*cell.r+.22*fleck.a+.14*c.a);
+     c.r=sat(c.r+.743*(.57*cell.g+.43*fleck.r-.47));
+   }
    vec3 tint=mix(cloudLow,cloudHigh,sat(c.r*.83+c.g*.18));
    tint+=vec3(.16,.10,.03)*pow(c.r,4.)*(1.-night);
    tint=mix(tint,haze,lightness);
@@ -304,7 +318,7 @@ const starVert=`
      orbitMask=clearSky(flyDir,flyData.x)*clearSky(moonDir,moonData.x)*smoothstep(limb,limb+.018,pos.y);
    }
    float light=max(space,night*(1.-high)*.84)*mix(skyMask,orbitMask,space);
-   if(biome==30.||biome==32.||biome==33.||biome==34.||biome==35.||biome==36.||biome==38.||biome==39.||biome==40.)light*=space;
+   if(biome==30.||biome==32.||biome==33.||biome==34.||biome==35.||biome==36.||biome==38.||biome==39.||biome==40.||biome==41.)light*=space;
    if(biome==13.)light*=1.-incomingSnow();
    light*=1.-stratus;
    float fade=smoothstep(-.1-space*.47,.22-space*.55,position.y);
@@ -355,6 +369,7 @@ export class Sky {
    this.stars.frustumCulled=false;this.stars.renderOrder=6;view.misc.add(this.stars);
  }
  bank(route){
+   if(route.canyon)return clouds(banks(route.index),this.cloudMat);
    if(route.mountain){
      const cloud=clouds(alpineClouds(route.index),this.cloudMat);
      cloud.layers.enable(lakeLayer);

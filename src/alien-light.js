@@ -142,6 +142,15 @@ export const remoteLand=`
      land=mix(vec3(.035,.213,.542),mix(vec3(.238,.766,.919),vec3(.973,.989,1.),pack),shore);
      land+=vec3(.06,.18,.207)*exp(-abs(v-.551)*70.);
      clouds=vec3(.779,.946,1.);cloud=.799;
+   }else if(port==41.){
+     // A pale plateau cut by sinuous, terraced canyons.
+     float channel=abs(v-.49+.017*sin(57.*st.x+13.*rock));
+     float bench=.5+.5*cos(183.*channel+rock*2.);
+     vec3 red=mix(vec3(.358,.139,.101),vec3(.868,.427,.226),wave*.41+.34*rock+.25*bench);
+     vec3 rim=mix(vec3(.492,.336,.232),vec3(.96,.779,.541),ice);
+     land=mix(red,rim,smoothstep(.041,.12,channel));
+     land=mix(land,vec3(.065,.297,.331),1.-smoothstep(.002,.009,channel));
+     clouds=vec3(.98,.944,.892);cloud=.548;
    }else if(port==40.){
      // Seen from orbit, the bright rims and coloured cores of colonies
      // foreshadow the individual cells on the slide.

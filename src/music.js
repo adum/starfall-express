@@ -1,6 +1,6 @@
 import {clamp,max,min,mix,TAU,sin,cos,pow,mod,floor,rng,hash,windowed,smooth} from './math.js';
 
-import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns,inOilfield,oilfield,inLibrary,library,inMagitech,magitech,inMountain,mountain,inArcade,arcade,inSkywhale,skywhale,inLanterns,lanterns,inPetri,petri,circuit} from './line.js';
+import {biomeAt,inBellamar,inCity,inBlizzard,inAtlantic,inMeridian,inSewer,inWorks,inVale,inSquall,inDunes,inReef,seafloor,inPiano,piano,inRumble,rumble,inMaw,maw,inCastle,castle,inEmbers,embers,inSun,sun,inMoon,moon,inJunction,junction,inLaundry,laundry,inJungle,jungle,inCaverns,caverns,inOilfield,oilfield,inLibrary,library,inMagitech,magitech,inMountain,mountain,inArcade,arcade,inSkywhale,skywhale,inLanterns,lanterns,inPetri,petri,inCanyon,canyon,circuit} from './line.js';
 import {atJunction} from './junction/hello.js';
 import {junctionReply} from './junction/replies.js';
 import {laundryScore,laundryReply} from './laundry/score.js';
@@ -35,6 +35,8 @@ import {encounter,shoal,observatory,comets,flotilla,umbra,express,reef,garden,wo
 import {cometScore} from './comet/score.js';
 import {changes as arcadeChart,arcadeScore} from './arcade/score.js';
 import {withinEarshot} from './skywhale/line.js';
+import {atRiver} from './canyon/line.js';
+import {changes as canyonChanges,canyonScore,canyonWhistle,acrossBridge} from './canyon/score.js';
 import {glassChanges,petriScore,petriReply} from './petri/score.js';
 import {inDrop} from './petri/line.js';
 import {canWave} from './lanterns/line.js';
@@ -98,7 +100,8 @@ const chart=[
  arcadeChart,
  tide,
  caravan,
- glassChanges
+ glassChanges,
+ canyonChanges
 ];
 const airChart=[2,3,7,4,6];
 // Sparse, hand-phrased parts for the music box, winds and distant bells.
@@ -1304,9 +1307,9 @@ export class Soundtrack {
  }
  // Two filtered streams follow the listener past the actual ledges.
  // Their sources fade out and stop when the scenery leaves the stage.
- waterfallSound({s,high,world},t,inside){
+ waterfallSound({s,high,world,whitewater},t,inside){
    const alpine=inMountain(world);
-   const active=(alpine||inVale(world))&&high<.991;
+   const active=(whitewater||alpine||inVale(world))&&high<.991;
    if(!active){
      if(this.brooks){
        for(const layer of this.brooks){
@@ -1328,8 +1331,8 @@ export class Soundtrack {
        return {gain:bus.gain,rumble,hiss,low};
      });
    }
-   const level=alpine?fallsLevel(s):[0,0];
-   if(!alpine)for(const [x,d,h,width] of spills){
+   const level=whitewater||(alpine?fallsLevel(s):[0,0]);
+   if(!alpine&&!whitewater)for(const [x,d,h,width] of spills){
      const delta=(.956*s-9)-d;
      const strength=clamp(width/12,.64,1.3)/(1+delta*delta*.0032);
      level[x<=0?0:1]+=strength;
@@ -1465,6 +1468,9 @@ export class Soundtrack {
    if(id===laundry&&!air||i>=112&&inLaundry(leg+1)){
      laundryScore(this,air?i-120:i,when,notes);
      return;
+   }
+   if(id===canyon&&!air||i>=112&&inCanyon(leg+1)){
+     canyonScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
    }
    if(id===petri&&!air||i>=112&&inPetri(leg+1)){
      petriScore(this,air?i-120:i,when,notes,floor((air?leg+1:leg)/circuit)%2);return;
@@ -1661,6 +1667,9 @@ export class Soundtrack {
    if(!cat&&inLaundry(floor((this.elapsed+4)/36))&&local<24.38){
      laundryReply(this,t);return;
    }
+   if(!cat&&inCanyon(floor((this.elapsed+4)/36))&&atRiver(local)){
+     canyonWhistle(this,t,local);return;
+   }
    if(!cat&&inPetri(floor((this.elapsed+4)/36))&&inDrop(local)){
      petriReply(this,t);return;
    }
@@ -1846,14 +1855,17 @@ export class Soundtrack {
    const corona=inSun(state.world)?windowed(-3.11,-1.3,22.74,25.28,age):0;
    const heat=corona*activity(age);
    const flight=inSkywhale(state.world)?windowed(-2.439,.73,19.947,23.72,age):0;
+   const ravine=inCanyon(state.world)?windowed(-2.96,-.914,23.77,25.93,age):0;
+   const span=ravine*acrossBridge(age);
    const alpine=inMountain(state.world)?windowed(-2.94,-1.011,23.73,25.23,age):0;
    const mural=inMagitech(state.world)?windowed(-2.07,-.73,23.4,25.19,age):0;
    const reading=inLibrary(state.world)?windowed(-2.4,-.7,23.8,25.73,age):0;
    const cavern=inCaverns(state.world)?windowed(-2.81,-1.36,23.94,25.98,age):0;
    const ashes=inEmbers(state.world)?windowed(-2.88,-1,22.56,24.87,age):0;
-   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695+reading*.513+mural*.627+alpine*.321+flight*.381,t,.137);
+   automate(this.hallSend.gain,hall*.539+terminal*.39+drains*.656+forge*.506+geode*.733+dive*.47+gorge*.41+ashes*.26+corona*.46+cavern*.695+reading*.513+mural*.627+alpine*.321+flight*.381+ravine*.45,t,.137);
    let steel=(1-high*.938)*(1-seal*.54);
    if(this.storm)steel*=(.671+.313*lee(state.s-9))*min(1,.48+.52*state.v/18);
+   steel*=1-.194*ravine+.225*span;
    if(inPetri(state.world))steel*=1-.68*windowed(-2.885,-1.54,24,26.23,age);
    if(inLanterns(state.world))steel*=1-.546*windowed(-2.851,-.95,23.4,25.406,age);
    if(flight)steel*=1-.736*flight;
@@ -1877,8 +1889,8 @@ export class Soundtrack {
    if(forge)steel*=.523+.373*state.v/18;
    if(drains)steel*=.364+.51*state.v/18;
    automate(this.rolling.gain,.167*steel,t);
-   automate(this.wind.gain,(.063+fire*.111+corona*.093+heat*.144+flight*(.037+.013*sin(.79*age)))*(1-space*.849)*(1-vacuum)*(1-.27*terminal),t);
-   automate(this.windTone.frequency,mix(568+1760*boost+heat*1247,178+23*sin(age),dive),t,.19);
+   automate(this.wind.gain,(.063+span*.027+ravine*.004+fire*.111+corona*.093+heat*.144+flight*(.037+.013*sin(.79*age)))*(1-space*.849)*(1-vacuum)*(1-.27*terminal),t);
+   automate(this.windTone.frequency,mix(568+span*446+1760*boost+heat*1247,178+23*sin(age),dive),t,.19);
    automate(this.jet.gain,fire*(.287+.093*boost)*(1-space*.909),t);
    automate(this.jetTone.frequency,132+fire*214+boost*108,t);
    automate(this.motor.frequency,51+boost*37+sin(state.t*5.03)*1.27,t);

@@ -35,6 +35,6 @@ await bundle('engine.js', 'src/engine.js', {
 emit('three-LICENSE.txt', readFileSync(resolve(root, 'node_modules/three/LICENSE')));
 await bundle('ride.js', 'src/boot.js', {
   define: { DEVELOPMENT: 'false' }, dropLabels: ['DEBUG'],
-  loader: { '.webp': 'dataurl', '.jpg': 'dataurl', '.png': 'dataurl', '.glsl': 'text' },
+  loader: { '.bin': 'base64', '.webp': 'dataurl', '.jpg': 'dataurl', '.png': 'dataurl', '.glsl': 'text' },
   banner: { js: '/* Starfall Express | Procedural railway, scenery, and score */' }
 });

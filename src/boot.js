@@ -1,6 +1,6 @@
 import {T,v,sin,cos,PI,clamp,max,min} from './math.js';
 import {makeUniforms,planetFor} from './weather.js';
-import {circuit,inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
+import {circuit,inCanyon,inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inEmbers,inCastle,inMaw,inRumble,inPiano,inReef,inVale,inSquall,inDunes,inWorks,inAtlantic,inMeridian,inSewer} from './line.js';
 import {SECONDS,timeline} from './track.js';
 import {encounter,wormhole,fold,greatComet} from './starline.js';
 import {switcher,still,dissolve} from './switcher.js';
@@ -15,19 +15,21 @@ const params=new URLSearchParams(location.search);
 const preview=params.get('preview')==='1';
 const target=preview?null:params.get('world');
 const moonlight=target==='skywhale'&&params.get('view')==='moonlight';
+const sunset=target==='canyon'&&params.get('view')==='sunset';
 const violet=target==='petri'&&params.get('view')==='violet';
 const dawn=target==='lanterns'&&params.get('view')==='dawn';
 const transition=!preview&&!target&&params.get('transition');
 const warp=transition==='fold'?fold:transition==='wormhole'?wormhole:transition==='comet'?greatComet:null;
-if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw','castle','embers','sun','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri'].includes(target)){
+if(warp||['ironworks','lodestar','thunderbell','voxel','seafloor','piano','rumble','maw','castle','embers','sun','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri','canyon'].includes(target)){
  const poster=document.getElementById('opening');
  for(const source of poster.querySelectorAll('source'))source.remove();
  // Open on the approach to preserve the reveal of the main landmarks.
  let image=warp?transition:target;
- if(['maw','castle','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri'].includes(target))image+='-arrival';
- if(['junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri'].includes(target)&&innerWidth/innerHeight<.7)image=target+'-portrait';
+ if(['maw','castle','moon','junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri','canyon'].includes(target))image+='-arrival';
+ if(['junction','laundry','jungle','caverns','oilfield','library','magitech','mountain','arcade','skywhale','lanterns','petri','canyon'].includes(target)&&innerWidth/innerHeight<.7)image=target+'-portrait';
  if(warp===greatComet&&innerWidth/innerHeight<.7)image='comet-portrait';
  if(moonlight)image=innerWidth/innerHeight<.7?'skywhale-moonlight-portrait':'skywhale-moonlight';
+ if(sunset)image=innerWidth/innerHeight<.7?'canyon-sunset-portrait':'canyon-sunset';
  if(violet)image=innerWidth/innerHeight<.7?'petri-violet-portrait':'petri-violet';
  if(dawn)image=innerWidth/innerHeight<.7?'lanterns-dawn-portrait':'lanterns-dawn';
  poster.querySelector('img').src='./assets/'+image+'.webp';
@@ -55,7 +57,7 @@ async function launch(){
  }
  // Use the actual second circuit so the scenery, music and
  // flight out all match the return visit on the continuous route.
- if(moonlight||dawn||violet)start+=circuit;
+ if(moonlight||dawn||violet||sunset)start+=circuit;
  if(target==='arcade'&&params.get('view')==='sunset')start+=circuit;
  const linking=journey.embark(start);
  const bank=preview?null:soundBank();
@@ -63,7 +65,7 @@ async function launch(){
  const audio=preview?null:new Soundtrack(sound,bank);
  if(!preview)journey.stock.saloon.greet(canvas,view,audio);
  // Allow time to see the entrance as the train comes down from orbit.
- const arrival=i=>i?i*SECONDS+(inPetri(i)?-2.82:inLanterns(i)?-2.46:inSkywhale(i)||inArcade(i)?-2.84:inMountain(i)?-3.24:inMagitech(i)?-1.98:inLibrary(i)?-1.87:inOilfield(i)?-2.28:inCaverns(i)?-1.63:inLaundry(i)?-1.96:inJungle(i)?-2.22:inJunction(i)?-2.47:inMoon(i)?-2.24:inSun(i)?-2.34:inEmbers(i)?-1.92:inCastle(i)?-2.42:inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
+ const arrival=i=>i?i*SECONDS+(inCanyon(i)?-2.78:inPetri(i)?-2.82:inLanterns(i)?-2.46:inSkywhale(i)||inArcade(i)?-2.84:inMountain(i)?-3.24:inMagitech(i)?-1.98:inLibrary(i)?-1.87:inOilfield(i)?-2.28:inCaverns(i)?-1.63:inLaundry(i)?-1.96:inJungle(i)?-2.22:inJunction(i)?-2.47:inMoon(i)?-2.24:inSun(i)?-2.34:inEmbers(i)?-1.92:inCastle(i)?-2.42:inMaw(i)?-1.92:inRumble(i)?-2.04:inPiano(i)?-1.94:inReef(i)?-3.1:inVale(i)?-2.1:inSquall(i)?-2.13:inDunes(i)?-2.074:inWorks(i)?-2.385:inAtlantic(i)?-1.947:inMeridian(i)?-2.165:inSewer(i)?-1.983:5.051):0;
  const requested=target==='junction'&&params.get('view');
  let stationView=requested==='trains'||requested==='locals'?requested:'';
  const entry=i=>stationView?i*SECONDS+stationStart:arrival(i);

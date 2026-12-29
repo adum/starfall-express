@@ -18,6 +18,7 @@ import {mawFog} from './maw-light.js';
 import {rumbleFog} from './rumble-light.js';
 import {pianoFog} from './piano-light.js';
 import {reefWater,reefFog} from './reef-light.js';
+import {canyonFog,canyonSun} from './canyon/light.js';
 import {dishFog} from './petri/light.js';
 import {inDrop} from './petri/line.js';
 import {nightFog} from './lanterns/light.js';
@@ -205,7 +206,11 @@ export const worlds=[
  {name:'Petri Passage',id:'petri',water:-16,
   zenith:0x050923,sky:0x07335d,horizon:0x23808e,haze:0x073349,cloudLow:0x0b3760,cloudHigh:0x8fffea,
   ambient:0x70889f,direct:0xa5e7fc,sun:0xc6ffff,sunYaw:-.394,sunY:.66,night:.882,
-  planetA:0x13b6c2,planetB:0x5ae68f,orb:[.2,.51,.082,.56],rings:.2,deep:0x031729,shallows:0x38f7df,foam:0xfecc55}
+  planetA:0x13b6c2,planetB:0x5ae68f,orb:[.2,.51,.082,.56],rings:.2,deep:0x031729,shallows:0x38f7df,foam:0xfecc55},
+ {name:'Grand Canyon',id:'canyon',water:-34,
+  zenith:0x0a427e,sky:0x3384cc,horizon:0xffe3c7,haze:0x9cb6d6,cloudLow:0x8998c2,cloudHigh:0xfff8e3,
+  ambient:0x8995b5,direct:0xffdfa6,sun:0xffecbe,sunYaw:2.849,sunY:.632,night:.016,
+  planetA:0x894429,planetB:0xe99650,orb:[.16,.37,.07,.49],rings:0,deep:0x0c494c,shallows:0x459581,foam:0xf6f4dd}
 ];
 const space={
  zenith:0x060824,sky:0x141042,horizon:0x3c2b70,haze:0x463c7c,ambient:0x767dce,direct:0xffc6ac,
@@ -292,7 +297,10 @@ const lateSkies=[
   ambient:0x9f7eab,direct:0xffbd82,sun:0xffedc6,sunYaw:-.195,sunY:.249,night:.683,
   planetA:0xda843b,planetB:0x5448b4,deep:0x22144c,shallows:0x246787},
  {zenith:0x0d083a,sky:0x39256f,horizon:0x8472c3,haze:0x281754,cloudLow:0x291456,cloudHigh:0xffb8e4,
-  ambient:0x8676b3,direct:0xffceb1,sun:0xffd5b3,night:.93,deep:0x140934,shallows:0xff8e95,foam:0x87f7ff}
+  ambient:0x8676b3,direct:0xffceb1,sun:0xffd5b3,night:.93,deep:0x140934,shallows:0xff8e95,foam:0x87f7ff},
+ {zenith:0x264170,sky:0x6d83c0,horizon:0xffce8d,haze:0xc49ca6,cloudLow:0xb27891,cloudHigh:0xffdf99,
+  ambient:0x807795,direct:0xffbd6e,sun:0xffc46a,sunYaw:2.818,sunY:.393,night:.34,
+  deep:0x153747,shallows:0x578c86,foam:0xffdec0}
 ].map((over,i)=>({...worlds[i],...over}));
 export function planetFor(i){
  return (Math.floor(i/circuit)%2===0?worlds:lateSkies)[biomeAt(i)];
@@ -410,6 +418,11 @@ export function setWeather(u,state,camera){
  }
  if(u.biome.value===18)twinOrbit(u,state);
  u.mist.value=(1-smooth(0,41,Math.abs(h-64)))*(.64+.2*smooth(650,950,state.raw));
+ if(u.biome.value===41){
+   u.mist.value=0;
+   u.stratus.value=windowed(-4.87,-4.15,-3.82,-3.012,state.age);
+   u.lightDir.value.lerp(canyonSun(world),1-state.high).normalize();
+ }
  if(u.biome.value===40){
    u.mist.value=0;
    u.stratus.value=smooth(-4.96,-4.37,state.age)*smooth(-2.95,-3.85,state.age);
@@ -634,9 +647,10 @@ export const atmosphere=`
    ${whaleFog}
    ${nightFog}
    ${dishFog}
+   ${canyonFog}
    float layer=1.-exp(-d*mist*.015);
    float down=1.-smoothstep(-12.,170.,p.y);
-   float rise=biome==29.||biome==32.||biome==34.||biome==35.||biome==36.||biome==37.||biome==38.||biome==39.||biome==40.?0.:down*smoothstep(50.,143.,altitude);
+   float rise=biome==29.||biome==32.||biome==34.||biome==35.||biome==36.||biome==37.||biome==38.||biome==39.||biome==40.||biome==41.?0.:down*smoothstep(50.,143.,altitude);
    amount=mix(amount,1.,sat(layer+rise));
    fog=mix(fog,cloudHigh,.84*max(mist,rise));
    vec3 result=mix(light,fog,amount);

@@ -12,6 +12,10 @@ import {deckV,deckF,footV,footF} from './junction/terminal/paving.js';
 import {filmV,filmF} from './junction/photograph/film.js';
 import {threadV,threadF} from './junction/terminal/comet.js';
 import {dyes} from './junction/palette.js';
+import cliff from './canyon/cliff.webp';
+import fissures from './canyon/fissures.webp';
+import talus from './canyon/talus.webp';
+import {canyonLight,canyonSun} from './canyon/light.js';
 import {dishLight} from './petri/light.js';
 import {nightLight,nightWater} from './lanterns/light.js';
 import {whaleLight,switchLight} from './skywhale/light.js';
@@ -231,6 +235,7 @@ const frag=`
    ${whaleLight}
    ${nightLight}
    ${dishLight}
+   ${canyonLight}
    #ifndef ROCK
      if(coma.w>0.){
        vec3 ray=coma.xyz-P;
@@ -253,6 +258,14 @@ const frag=`
      float d=length(eye-P);
      float fade=1.-smoothstep(mix(158.,99.,high),mix(323.,201.,high),d);
      ${switchLight}
+     if(biome==41.){
+       // The orbital rails build up from the cut only when the
+       // locomotive reaches the last bend.
+       float station=phase>816.?phase-1200.:phase;
+       float reach=smoothstep(402.,448.,station);
+       float foot=428.+222.*reach;
+       fade*=1.-smoothstep(foot,foot+18.+61.*reach,-P.z)*(1.-high);
+     }
      if(biome==39.)fade*=1.-smoothstep(426.,453.,-P.z)*(1.-smoothstep(21.978,24.216,lanterns.x))*(1.-high);
      if(biome==37.){
        fade*=1.-smoothstep(438.,474.,-P.z)*(1.-smoothstep(21.456,24.137,arcade.x))*(1.-high);
@@ -570,6 +583,8 @@ export class Renderer {
    this.junctionLink=null;
    if(this.flowstone)materials.add(this.flowstone);
    if(this.waterfall)materials.add(this.waterfall);
+   this.canyonLink=null;
+   if(this.canyonFX)for(const m of Object.values(this.canyonFX))materials.add(m);
    this.dishLink=this.lanternLink=this.whaleLink=this.arcadeLink=this.mountainLink=null;
    if(this.dishFX)for(const m of Object.values(this.dishFX))materials.add(m);
    if(this.lanternFX)for(const m of Object.values(this.lanternFX))materials.add(m);
@@ -602,6 +617,31 @@ export class Renderer {
    }
    for(const map of maps)map.dispose();
    for(const target of [this.shadows,this.farDepth,this.mirror])target.dispose();
+ }
+ compileCanyon(programs){
+   if(this.canyonLink)return;
+   const surfaces={cliff,fissures,talus};
+   if(!this.canyonFX){
+     this.canyonFX={};
+     // These three surfaces are only decoded on the approach to the
+     // canyon. Keep the maps with the programs for return trips.
+     this.canyonMaps={...this.u};
+     this.pendingRocks=Object.keys(surfaces).length;
+     for(const [key,src] of Object.entries(surfaces)){
+       const image=new Image(),map=new T.Texture(image);
+       map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+       const uniform=this.canyonMaps[key]={value:map};
+       image.onload=()=>{map.needsUpdate=true;this.pendingRocks--};
+       image.onerror=()=>{uniform.value=this.u.grain.value;this.pendingRocks--};
+       image.src=src;
+     }
+   }
+   for(const [name,{vs,fs,options}] of Object.entries(programs)){
+     this.canyonFX[name]??=material(this.canyonMaps,atmosphere+vs,atmosphere+shadows+fs,{defines:{ON_LAND:'41.0'},...options});
+   }
+   const {rubble,...staticMeshes}=this.canyonFX;
+   this.canyonLink=this.compileWeather(Object.values(staticMeshes),[rubble]);
+   this.canyonLink.rocks=Object.keys(surfaces).map(key=>this.canyonMaps[key]);
  }
  compileDish(programs){
    if(this.dishLink)return;
@@ -833,10 +873,17 @@ export class Renderer {
      const q=this.departure.change;
      if(!q||q.world!==route.index||!this.linked(q.link))return false;
    }
+   if(route.canyon&&this.pendingRocks)return false;
    if(route.station&&this.lettering!==2)return false;
    if(route.sewer&&this.canalType!==1)return false;
-   const link=route.petri?this.dishLink:route.lanterns?this.lanternLink:route.skywhale?this.whaleLink:route.arcade?this.arcadeLink:route.mountain?this.mountainLink:route.magitech?this.magitechLink:route.library?this.libraryLink:route.oilfield?this.oilLink:route.caverns?this.cavernLink:route.junction?this.junctionLink:route.moon?this.moonLink:route.sun?this.sunLink:route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
+   const link=route.canyon?this.canyonLink:route.petri?this.dishLink:route.lanterns?this.lanternLink:route.skywhale?this.whaleLink:route.arcade?this.arcadeLink:route.mountain?this.mountainLink:route.magitech?this.magitechLink:route.library?this.libraryLink:route.oilfield?this.oilLink:route.caverns?this.cavernLink:route.junction?this.junctionLink:route.moon?this.moonLink:route.sun?this.sunLink:route.city?this.cityLink:route.blizzard?this.snowLink:route.atlantic?this.seaLink:route.station?this.stationLink:route.sewer?this.wickLink:route.works?this.worksLink:route.dunes?this.ionLink:route.squall?this.stormLink:null;
    if(!link)return true;
+   // Upload one rock texture per frame while the train is still in the
+   // preceding world. First sight of the rim otherwise builds all mipmaps.
+   if(route.canyon&&link.rocks.length){
+     this.renderer.initTexture(link.rocks.pop().value);
+     return false;
+   }
    if(route.sewer&&!route.printed){
      this.renderer.initTexture(this.wickFX.enamel.uniforms.enamelArt.value);
      route.printed=1;return false;
@@ -857,7 +904,7 @@ export class Renderer {
      queue.pop();
      // Collect input locations before the first large shadow map is submitted.
      // The driver would otherwise wait on that entire draw to read the log.
-     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall||route.caverns||route.oilfield||route.library||route.magitech||route.arcade||route.skywhale||route.lanterns||route.petri){
+     if(route.station||route.atlantic||route.sewer||route.works||route.dunes||route.squall||route.caverns||route.oilfield||route.library||route.magitech||route.arcade||route.skywhale||route.lanterns||route.petri||route.canyon){
        shader.getUniforms();
        shader.getAttributes();
        return queue.length===0;
@@ -930,10 +977,11 @@ export class Renderer {
  // An orthographic bake covers the entire small planet. Only the near-field
  // shadow follows the train, so distant trees can cast shadows at little cost.
  bake(route,world){
-   const light=new T.OrthographicCamera(-362,362,292,-292,.2,1140);
+   const light=route.canyon?new T.OrthographicCamera(-815,815,557,-557,.2,2200):new T.OrthographicCamera(-362,362,292,-292,.2,1140);
    light.layers.enable(1);
    const target=route.at(215);
-   light.position.copy(target).addScaledVector((route.mountain?alpineSun(route.index):route.oilfield?derrickSun(route.index):route.junction?junctionSun(route.index):route.moon?lunarSun(route.index):route.station?v(-.8,.76,-.482):route.atlantic?v(-.794,.643,.342):route.castle?v(.36,.86,.72):v(.65,.84,.33)).normalize(),539);
+   if(route.canyon)target.add(v(-99,21,-80));
+   light.position.copy(target).addScaledVector((route.canyon?canyonSun(route.index):route.mountain?alpineSun(route.index):route.oilfield?derrickSun(route.index):route.junction?junctionSun(route.index):route.moon?lunarSun(route.index):route.station?v(-.8,.76,-.482):route.atlantic?v(-.794,.643,.342):route.castle?v(.36,.86,.72):v(.65,.84,.33)).normalize(),route.canyon?1080:539);
    light.lookAt(target);light.updateMatrixWorld();
    project(this.u.distantMatrix.value,light);
    const bakeScene=new T.Scene();
@@ -975,7 +1023,7 @@ export class Renderer {
    // Layer 1 keeps solid roofs and Oona's small facial features from
    // casting shadows on the moving characters.
    const under=route.arcade||route.magitech||route.library||route.caverns||route.piano||route.reef||route.works||route.sewer&&state.age> -1.577&&state.age<22.738;
-   if(under||route.skywhale)sunCam.layers.disable(1);else sunCam.layers.enable(1);
+   if(under||route.skywhale||route.canyon)sunCam.layers.disable(1);else sunCam.layers.enable(1);
    this.select(sunCam,under?86:route.moon?201:141);renderer.render(scene,sunCam);
    scene.overrideMaterial=null;this.misc.visible=true;
    const platform=this.batches?.userData.platform;
@@ -983,15 +1031,16 @@ export class Renderer {
    const y=route.junction?junctionLevel:platform?.62:u.sea.value;
    water.position.set(camera.position.x,y,camera.position.z);
    const flooded=route.embers&&state.s> -80&&state.s<319;
-   const reflect=((this.hasSea!==false||flooded&&state.s>44) && u.biome.value!==5 && state.high<.91 && this.scale>.67)
+   const inGorge=route.canyon&&!this.preview&&this.scale>.762&&state.high<.412;
+   const reflect=inGorge||((this.hasSea!==false||flooded&&state.s>44) && u.biome.value!==5 && state.high<.91 && this.scale>.67)
     || (platform&&!this.preview&&this.scale>.757&&(route.junction?state.age>1.78&&state.age<20.17:state.age>-2.82&&state.age<23.75));
    u.useMirror.value=reflect?1:0;
-   if(reflect&&(!this.mirrorFresh||this.frame%(this.preview?3:(route.sewer||route.dunes||route.junction)&&this.scale>.87?1:2)===0)){
+   if(reflect&&(!this.mirrorFresh||this.frame%(this.preview?3:(inGorge||route.sewer||route.dunes||route.junction)&&this.scale>.87?1:2)===0)){
      let forward=camera.getWorldDirection(v());
      forward.y*=-1;
      mirrorCam.copy(camera);
      if(route.castle||route.junction)mirrorCam.layers.disable(1);
-     if(route.mountain)mirrorCam.layers.set(lakeLayer);
+     if(route.mountain||inGorge)mirrorCam.layers.set(lakeLayer);
      mirrorCam.position.y=2*y-camera.position.y;
      mirrorCam.up.setFromMatrixColumn(camera.matrixWorld,1);mirrorCam.up.y*=-1;
      mirrorCam.lookAt(forward.add(mirrorCam.position));mirrorCam.updateMatrixWorld();
@@ -1000,7 +1049,7 @@ export class Renderer {
      const gap=platform?.userData.gap;
      if(gap)for(const part of gap)part.visible=false;
      renderer.setRenderTarget(this.mirror);
-     if(!route.mountain)this.select(mirrorCam,platform?127:this.tile?195:270);
+     if(!route.mountain&&!inGorge)this.select(mirrorCam,platform?127:this.tile?195:270);
      renderer.render(scene,mirrorCam);
      if(gap)for(const part of gap)part.visible=true;
      u.mirrorPass.value=0;if(platform)platform.visible=true;

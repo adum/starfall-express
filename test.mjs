@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 
 // The static viewer loads the Three.js bundle before booting the ride.
 globalThis.Rail3D = await import('./src/engine.js');
-const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri } = await import('./src/line.js');
+const { circuit, biomeAt, voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri, canyon } = await import('./src/line.js');
 const { Route, follow, timeline, SECONDS, SURFACE, SPEED, LEG, HALFWAY } = await import('./src/track.js');
 const { nucleus, release, fissures } = await import('./src/comet/path.js');
 const { breakup } = await import('./src/comet/crust.js');
@@ -84,10 +84,12 @@ assert(resources.includes('./assets/arcade.webp'));
 assert(resources.includes('./assets/skywhale.webp'));
 assert(resources.includes('./assets/lanterns.webp'));
 assert(resources.includes('./assets/petri.webp'));
+assert(resources.includes('./assets/canyon.webp'));
 assert(resources.includes('./assets/laundry.webp'));
 for (const path of ['./' + manifest.preview, './assets/wormhole.webp', './assets/fold.webp', './assets/comet.webp', './assets/comet-portrait.webp', './assets/maw-arrival.webp', './assets/castle-arrival.webp', './assets/moon-arrival.webp', './assets/junction-arrival.webp', './assets/junction-portrait.webp', './assets/laundry-arrival.webp', './assets/jungle-arrival.webp', './assets/laundry-portrait.webp', './assets/jungle-portrait.webp', './assets/caverns-arrival.webp', './assets/caverns-portrait.webp', './assets/oilfield-arrival.webp', './assets/oilfield-portrait.webp', './assets/library-arrival.webp', './assets/library-portrait.webp', './assets/magitech-arrival.webp', './assets/magitech-portrait.webp', './assets/mountain-arrival.webp', './assets/mountain-portrait.webp', './assets/arcade-arrival.webp', './assets/arcade-portrait.webp', './assets/skywhale-arrival.webp', './assets/skywhale-portrait.webp', './assets/skywhale-moonlight.webp', './assets/skywhale-moonlight-portrait.webp',
   './assets/lanterns-arrival.webp', './assets/lanterns-portrait.webp', './assets/lanterns-dawn.webp', './assets/lanterns-dawn-portrait.webp',
-  './assets/petri-arrival.webp', './assets/petri-portrait.webp', './assets/petri-violet.webp', './assets/petri-violet-portrait.webp', ...resources]) {
+  './assets/petri-arrival.webp', './assets/petri-portrait.webp', './assets/petri-violet.webp', './assets/petri-violet-portrait.webp',
+  './assets/canyon-arrival.webp', './assets/canyon-portrait.webp', './assets/canyon-sunset.webp', './assets/canyon-sunset-portrait.webp', ...resources]) {
   const asset = new URL(path, root);
   assert(path.startsWith('./') && asset.href.startsWith(root.href), path);
   assert(statSync(asset).size > 0, path);
@@ -116,7 +118,7 @@ const expected = Array.from({length: circuit}, (_, i) => i);
 for (let lap = 0; lap < 5; lap++) {
   const stops = expected.map(i => biomeAt(lap * circuit + i));
   assert.deepEqual(stops.slice().sort((a, b) => a - b), expected);
-  assert.deepEqual(stops.slice(voxel), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri]);
+  assert.deepEqual(stops.slice(voxel), [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri, canyon]);
 }
 console.log('Verified five complete circuits of', circuit, 'worlds');
 
@@ -140,7 +142,7 @@ console.log('Verified', score.length, 'piano notes and the 88-key layout');
 // each stop. The rear passenger and locomotive must both stay in frame.
 const camera = new Rail3D.PerspectiveCamera(52, 1, .26, 2100);
 let frames = 0;
-for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri].flatMap(i => [i, i + circuit])) {
+for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, moon, junction, laundry, jungle, caverns, oilfield, library, magitech, mountain, arcade, skywhale, lanterns, petri, canyon].flatMap(i => [i, i + circuit])) {
   const route = new Route(index);
   const time = index * SECONDS;
   const diving = biomeAt(index) === seafloor;
@@ -165,6 +167,7 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
   assert.equal(route.skywhale, biomeAt(index) === skywhale);
   assert.equal(route.lanterns, biomeAt(index) === lanterns);
   assert.equal(route.petri, biomeAt(index) === petri);
+  assert.equal(route.canyon, biomeAt(index) === canyon);
   assert.equal(timeline(time).v, SPEED);
   assert.equal(timeline(time + SURFACE).s, SPEED * SURFACE);
   assert.equal(timeline(time + SECONDS).world, index + 1);
@@ -177,10 +180,10 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
       assert.equal(state.deploy, 1);
       if ((diving || route.petri) && state.age >= -2 && state.age <= SURFACE) assert.equal(state.fire, 0);
     }
-    if ((route.petri || route.lanterns || route.skywhale || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
+    if ((route.canyon || route.petri || route.lanterns || route.skywhale || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.laundry || route.castle || route.embers || route.sun || route.moon) && state.age >= 0 && state.age <= SURFACE) assert.equal(state.v, SPEED);
     const inJunction = route.junction && state.age >= 0 && state.age <= SURFACE;
     if (inJunction) assert(state.v >= 14 && state.v <= 22, 'Excessive speed change in Elsewhere Junction');
-    if (diving || route.petri || route.lanterns || route.skywhale || route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
+    if (diving || route.canyon || route.petri || route.lanterns || route.skywhale || route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.piano || route.rumble || route.maw || route.castle) {
       const t = time + step / 10;
       const velocity = (timeline(t + .001).s - timeline(t - .001).s) / .002;
       assert(Math.abs(velocity - state.v) < .0001);
@@ -203,7 +206,7 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
         assert(Math.abs(camera.matrixWorld.elements[1]) < 1e-6, 'Camera banked at the Junction');
       }
       if (route.skywhale) assert(arm > 13 && arm < 196);
-      else if (route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
+      else if (route.canyon || route.laundry || route.arcade || route.mountain || route.magitech || route.library || route.oilfield || route.caverns || route.jungle || route.junction || route.moon || route.sun || route.embers || route.maw || route.castle) assert(arm > 13 && arm < 84);
       else assert(Math.abs(arm - 16.7) < 1e-6);
       for (const [offset, height] of [[.58, 2.93], [15, 4.4], [31.45, 4.34], [38.42, 2.19]]) {
         const point = line.frame(state.s + offset).xyz(0, height).project(camera);
@@ -214,7 +217,7 @@ for (const index of [voxel, seafloor, piano, rumble, maw, castle, embers, sun, m
     }
   }
 }
-console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine, Mount Larkspur, Quarter Moon Arcade, Cloudback Crossing, A Thousand Lanterns and Petri Passage');
+console.log('Verified', frames, 'camera positions in Voxel Vale, Pearl Reef, Piano Palace, Rumble Rift, Blackjaw Pass, Kingsmere Castle, The Last Fires, The Sun, Moonbase Selene, Elsewhere Junction, The Star Laundry, The Sleeping Court, Glimmergill Caverns, Redrock Oilfield, The Infinite Library, The Mural Engine, Mount Larkspur, Quarter Moon Arcade, Cloudback Crossing, A Thousand Lanterns, Petri Passage and Grand Canyon');
 
 // Each group of orbital encounters uses every passage once. The same
 // departure can have a different crossing next time around the railway.
@@ -3448,4 +3451,184 @@ for (const index of [embers, embers + circuit]) {
   }
   assert.notDeepEqual(scores[0],scores[1]);
   console.log('Verified Petri Passage duet, splash cue and six-note fluorescence reply');
+}
+
+{
+  const { grandCanyon } = await import('./src/canyon.js');
+  const { decodeSurvey, spans, river, breadth, waterline } = await import('./src/canyon/valley.js');
+  const { raftCourse } = await import('./src/canyon/rafts.js');
+  const { flotilla } = await import('./src/canyon/river.js');
+  const { disposeTree } = await import('./src/math.js');
+  const packet = readFileSync(new URL('./src/canyon/plateau.bin', import.meta.url)).toString('base64');
+  const map = decodeSurvey(packet);
+  // Check both sides of the source tile boundary and the signed delta resets.
+  for (const [x, t, metres] of [[-796,140,2378], [-1,0,1120], [49,365,1022], [-1316,1580,1678]]) {
+    assert.equal(map.heights[map.x.length*map.t.indexOf(t) + map.x.indexOf(x)], metres);
+  }
+  for (const lap of [0,1]) {
+    const index = canyon + lap*circuit, route = new Route(index);
+    const seed = 42565 + index*124321;
+    const view = {camera, tile:!!lap, preview:!!lap, surface:new Rail3D.MeshBasicMaterial(), canyonFX:{},
+      compileCanyon(programs) {
+        for (const [key, {vs,fs}] of Object.entries(programs)) {
+          assert(vs.includes('void main') && fs.includes('void main'));
+          this.canyonFX[key] = new Rail3D.ShaderMaterial();
+        }
+      }
+    };
+    const ground = new Rail3D.Group(), models = new Map(), props = new Instances(ground, view.surface);
+    const land = {view, route, ground, props, seed, rand:rng(seed), updaters:[],
+      model(name, build) {
+        if (!models.has(name)) models.set(name, build().geometry());
+        return models.get(name);
+      }
+    };
+    const previous = Shape.tile;
+    try {
+      Shape.tile = view.tile;
+      for (const _ of grandCanyon(land,packet)) {}
+      props.finish();
+    } finally { Shape.tile = previous; }
+    const used = new Set();
+    ground.traverse(node => {
+      if (!node.geometry) return;
+      used.add(node.material);
+      const {attributes,index} = node.geometry;
+      for (const a of Object.values(attributes)) assert(a.array.every(Number.isFinite));
+      if (index) assert(index.array.every(i => i < attributes.position.count));
+    });
+    assert.deepEqual(used, new Set([view.surface, ...Object.values(view.canyonFX)]));
+    const height = land.elevation;
+    const gap = p => p.y - height(p.x,-p.z);
+    const wet = new Set();
+    // The bench must support the sleepers outside the spans. Under each
+    // bridge, leave a real gap to the water and cross from bank to bank.
+    for (let j = -520; j <= 2040; j++) {
+      const s = j/4, f = route.frame(s);
+      const span = spans.find(([a,b]) => s >= a && s <= b);
+      const t = -f.p.z, channel = river(t);
+      assert(height(channel,t) < waterline-1);
+      if (Math.abs(f.p.x-channel) < breadth(t)) wet.add(span);
+      for (const x of [-1.92,0,1.92]) {
+        const d = gap(f.xyz(x));
+        assert(d > .415, 'Canyon wall crossed a sleeper at '+s);
+        if (s >= -115 && s < 462 && !span) assert(d < 1.3, 'Unsupported track at '+s);
+        if (span && s > span[0]+26 && s < span[1]-26) assert(d > 23);
+      }
+    }
+    assert.deepEqual(wet,new Set(spans));
+    for (const [a,b] of spans) {
+      const side = s => { const p = route.at(s); return Math.sign(p.x-river(-p.z)); };
+      assert.equal(side(a),-side(b));
+    }
+    function tick(age,wave=Infinity) {
+      const state = timeline(index*SECONDS+age);
+      state.wave = wave;
+      view.keeperTarget = null;
+      follow(camera,route,state,lap?9/20:16/9);
+      for (const step of land.updaters) step(state);
+      ground.updateMatrixWorld(true);
+      return state;
+    }
+    for (let j = -28; j <= 240; j++) {
+      const age = j/10, state = tick(age);
+      assert.equal(state.fire,0);
+      assert(state.whitewater.every(gain => gain>0 && gain<1));
+      if (j === (lap ? 75 : 61)) assert(view.keeperTarget.some(q=>q.kind==='raft'));
+      if (j === 206) assert(view.keeperTarget.some(q=>q.kind==='ram'));
+      if (j === 10) assert(view.keeperTarget.some(q=>q.kind==='condor'));
+      const boats = land.targets.filter(q => q.kind === 'raft');
+      assert.equal(boats.length, flotilla.length);
+      if (age === 20) {
+        const herd = land.targets.filter(q=>['ram','ewe','lamb'].includes(q.kind));
+        assert.equal(herd.length,6);
+        for (const {node} of herd) assert(Math.abs(gap(node.position))<.4);
+      }
+      for (const [i, {node}] of boats.entries()) {
+        const p = raftCourse(age,i,!!lap);
+        assert(p.distanceTo(node.position) < 1e-6 && gap(p) > 1);
+        assert(Math.abs(p.y-waterline) < .16);
+        assert(p.z < raftCourse(age+.02,i,!!lap).z);
+        const wake = view.canyonFX.colorado.uniforms.wakes.value[i];
+        assert(Math.hypot(p.x-wake.x,p.z-wake.y) < 1e-6);
+      }
+      for (const {node} of land.targets) {
+        if (node.geometry === models.get('condor')) assert(gap(node.position)>5);
+      }
+      // The canyon has an actual foreground. Check the intervening rock
+      // as well as the usual screen projection of the train.
+      for (const aspect of [9/20,1,16/9]) {
+        follow(camera,route,state,aspect);
+        assert(gap(camera.position) > .5);
+        for (const s of [1,17,38]) {
+          const p = route.frame(state.s+s).xyz(0,2);
+          for (let k = 1; k < 20; k++) assert(gap(p.clone().lerp(camera.position,k/20)) > .25);
+        }
+      }
+    }
+    const pose = wave => {
+      tick(6.23,wave);
+      return land.targets.flatMap(q => q.node.children.map(c => c.rotation.z));
+    };
+    const still = pose(Infinity), hail = pose(.81);
+    assert.notDeepEqual(hail,still);
+    assert.deepEqual(still,pose(3.5));
+    assert.deepEqual(hail,pose(.81));
+    const ramPitch = wave => {
+      tick(20.6,wave);
+      const ram = view.keeperTarget.find(q=>q.kind==='ram');
+      return ram.node.children[0].rotation.x;
+    };
+    const resting = ramPitch(Infinity);
+    assert(ramPitch(.81) > resting+.1);
+    assert.equal(ramPitch(3.5),resting);
+    tick(25);
+    assert.equal(view.keeperTarget,null);
+    disposeTree(ground);
+    for (const m of used) m.dispose();
+  }
+  console.log('Verified the Grand Canyon survey, bridges, sightlines, condors, rafts, wakes and bighorns on both laps');
+}
+
+{
+  const { acrossBridge } = await import('./src/canyon/score.js');
+  const { spans } = await import('./src/canyon/valley.js');
+  const music = Object.create(Soundtrack.prototype);
+  Object.assign(music,{enabled:true,active:true,ctx:{currentTime:0,state:'running'}});
+  const taps=[], glides=[], calls=[], voices=[];
+  music.hiss=()=>{};
+  music.whistle=(t,long)=>calls.push([t,long]);
+  music.tap=(t,g,rate,pan)=>{
+    assert(g>0 && rate>0 && Math.abs(pan)<=1);
+    taps.push(t);
+  };
+  music.note=(n,t,g,d,voice,pan)=>assert(Number.isFinite(n+t) && g>0 && d>0 && Math.abs(pan)<=1);
+  music.glide=(t,d,hz,g,a,b,voice)=>{
+    assert(d>0 && g>0 && hz.every(f=>f>0&&f<3000));
+    assert(Math.abs(a)<=1 && Math.abs(b)<=1);
+    glides.push({t,g,a,voice});
+  };
+  for (const index of [canyon,canyon+circuit]) {
+    taps.length = glides.length = calls.length = 0;
+    for (let i = -8; i < 80; i++) music.step(index*120+i, i*beat);
+    voices.push(glides[0].voice);
+    assert.equal(taps.length,4*18);
+    assert.equal(acrossBridge(0),0);
+    for (const [a,b] of spans) {
+      assert.equal(acrossBridge(((a+b)/2-17)/SPEED),1);
+      for (const end of [a,b]) assert(taps.some(t=>Math.abs(t-(end-cars[3].z-4.39)/SPEED)<1e-6));
+    }
+    for (const age of [4,12]) {
+      glides.length=0;
+      music.elapsed=index*SECONDS+age;
+      music.greeting(false);
+      assert.equal(glides.length,6);
+      const [first,,,second]=glides;
+      assert(first.t>.5 && second.t>first.t && second.g<first.g && first.a*second.a<0);
+      assert.equal(Math.sign(first.a),age===4?-1:1);
+    }
+    assert.equal(calls.length,2);
+  }
+  assert.notEqual(voices[0],voices[1]);
+  console.log('Verified Grand Canyon wheel timing, the two arrangements and alternating whistle echoes');
 }

@@ -39,11 +39,13 @@ import {pianoPalace} from './piano.js';
 import {thunderbell} from './thunderbell.js';
 import {lodestar} from './lodestar.js';
 import {ironworks} from './ironworks.js';
+import {grandCanyon} from './canyon.js';
+import plateau from './canyon/plateau.bin';
 import {petriPassage} from './petri.js';
 import {thousandLanterns} from './lanterns.js';
 import {cloudback} from './skywhale.js';
 import {quarterMoon} from './arcade.js';
-const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill,redrock,infiniteLibrary,muralEngine,mountLarkspur,quarterMoon,cloudback,thousandLanterns,petriPassage];
+const visitors=[iris,parallax,upsea,marrow,spiral,choir,neon,whiteout,stormCape,grandMeridian,gutterwick,ironworks,lodestar,thunderbell,voxelVale,pearlReef,pianoPalace,rumbleRift,blackjawPass,kingsmere,lastFires,photosphere,moonbase,elsewhere,starLaundry,sleepingCourt,glimmergill,redrock,infiniteLibrary,muralEngine,mountLarkspur,quarterMoon,cloudback,thousandLanterns,petriPassage,land=>grandCanyon(land,plateau)];
 
 // Four bands of terrain, coloured by elevation and exposure. Long views end
 // in mountains that come from the same seed as the foreground settlement.

@@ -166,6 +166,7 @@ export class Atmospherics {
        if(route.library||route.magitech)alpha*=.13;
        if(route.arcade)alpha*=.073;
        if(route.mountain)alpha*=.5;
+       if(route.canyon)alpha*=.43;
        if(route.oilfield)alpha*=.28;
        if(route.maw)alpha*=.46*smooth(11.73,10.58,age-a);
        if(route.rumble)alpha*=.25;

@@ -60,8 +60,8 @@ function rails(route,start,end){
  const b=new Shape(),rand=rng(start*57+92);
  for(let i=start;i<end;i+=2){
    let a=route.frame(i),c=route.frame(i+2);
-   let d=i<0&&route.index!==0?-i:i-432;
-   let air=route.skywhale||route.junction?1:route.caverns?smooth(12,54,d):smooth(-34,17,d);
+   let d=route.canyon?max(-159-i,i-465):i<0&&route.index!==0?-i:i-432;
+   let air=route.skywhale||route.junction?1:route.canyon?smooth(-10,19,d):route.caverns?smooth(12,54,d):smooth(-34,17,d);
    // Light alone spans the last few metres of the flying switch.
    const lightWay=route.skywhale&&i>=-48&&i<474;
    if(!lightWay)tie(b,a,route.moon?1:air,i,rand);
@@ -188,17 +188,17 @@ export class Railway {
    for(let start=-480;start<1152;start+=48){
      let b=rails(this.route,start,start+48);
      let mesh=b.mesh(this.mat,this.root);
-     // The retracting rails are light. Only the physical sleepers on
-     // the saddle should cast shadows, even while the rail fades away.
-     if(this.route.skywhale)mesh.layers.set(1);
+     // Keep the skywhale's light rails and the disappearing end of the
+     // canyon launch ramp out of the shadow map.
+     if(this.route.skywhale||(this.route.canyon&&start>=432))mesh.layers.set(1);
      // The orbital ramp fades in during launch. Its long shadow must
      // not be baked across the distant hills before the track is lit.
-     if(this.route.mountain&&(start< -96||start>=432))mesh.userData.mobile=true;
+     if((this.route.mountain||this.route.canyon)&&(start< -96||start>=432))mesh.userData.mobile=true;
      if(this.route.junction)deckClearance(mesh);
      this.parts.push([start,start+48,mesh]);
      yield;
    }
-   if(this.route.skywhale)return;
+   if(this.route.skywhale||this.route.canyon)return;
    let r=rng(this.route.index*153+3460);
    const extended=this.route.arcade||this.route.mountain||this.route.magitech||this.route.library||this.route.oilfield||this.route.caverns||this.route.laundry||this.route.jungle||this.route.junction||this.route.moon||this.route.sun||this.route.embers||this.route.maw||this.route.rumble||this.route.piano||this.route.reef||this.route.vale||this.route.squall||this.route.dunes||this.route.works;
    const first=this.route.petri||this.route.lanterns?-144:extended?-96:this.route.castle||this.route.index===0?-48:0;

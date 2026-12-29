@@ -1,5 +1,5 @@
 import {T,v,clamp,min,max,disposeTree} from './math.js';
-import {inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble,inMaw,inCastle,inEmbers} from './line.js';
+import {inCanyon,inPetri,inLanterns,inSkywhale,inArcade,inMountain,inMagitech,inLibrary,inOilfield,inCaverns,inLaundry,inJungle,inJunction,inMoon,inSun,inWorks,inVale,inSquall,inDunes,inReef,inPiano,inRumble,inMaw,inCastle,inEmbers} from './line.js';
 import {withinEarshot} from './skywhale/line.js';
 import {Route,timeline,follow} from './track.js';
 import {opening as stationStart} from './junction/views/replay.js';
@@ -44,7 +44,7 @@ class World {
  attach(view){
    view.solid.add(this.root);view.misc.add(this.air);
    view.batches=this.land.ground;
-   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble&&!this.route.maw&&!this.route.embers&&!this.route.sun&&!this.route.moon&&!this.route.junction&&!this.route.laundry&&!this.route.oilfield&&!this.route.library&&!this.route.magitech&&!this.route.arcade&&!this.route.skywhale&&!this.route.petri;
+   view.hasSea=this.land.i!==1&&this.land.i!==9&&!this.route.blizzard&&!this.route.atlantic&&!this.route.station&&!this.route.works&&!this.route.squall&&!this.route.vale&&!this.route.reef&&!this.route.piano&&!this.route.rumble&&!this.route.maw&&!this.route.embers&&!this.route.sun&&!this.route.moon&&!this.route.junction&&!this.route.laundry&&!this.route.oilfield&&!this.route.library&&!this.route.magitech&&!this.route.arcade&&!this.route.skywhale&&!this.route.petri&&!this.route.canyon;
    view.mirrorFresh=false;
  }
  dispose(){
@@ -87,13 +87,13 @@ export class Journey {
    for(const mat of [v.depth,v.terrain,v.rail,v.jelly,this.transit.streamMat,this.transit.spaceMat,this.transit.wakeMat,this.transit.throatMat,...Object.values(this.transit.comet)]){
      samples.add(new T.Mesh(g,mat));
    }
-   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index)||inMaw(index)||inCastle(index)||inEmbers(index)||inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index)||inOilfield(index)||inLibrary(index)||inMagitech(index)||inMountain(index)||inArcade(index)||inSkywhale(index)||inLanterns(index)||inPetri(index))v.startLocal(index);
+   if(index===0||inWorks(index)||inDunes(index)||inSquall(index)||inVale(index)||inReef(index)||inPiano(index)||inRumble(index)||inMaw(index)||inCastle(index)||inEmbers(index)||inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index)||inOilfield(index)||inLibrary(index)||inMagitech(index)||inMountain(index)||inArcade(index)||inSkywhale(index)||inLanterns(index)||inPetri(index)||inCanyon(index))v.startLocal(index);
    for(const mat of v.departure?[v.depth,v.surface]:[v.depth,v.surface,v.tides])samples.add(new T.InstancedMesh(g,mat,1));
    v.scene.add(samples);
    const shaders=r.compileAsync(v.scene,v.camera);
    // Stops without cloud banks still need the vapor atlas uploaded
    // before the first approach to a cloudier planet.
-   if(inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index)||inOilfield(index)||inLibrary(index)||inMagitech(index)||inMountain(index)||inArcade(index)||inSkywhale(index)||inLanterns(index)||inPetri(index))r.initTexture(v.u.vapor.value);
+   if(inSun(index)||inMoon(index)||inJunction(index)||inLaundry(index)||inJungle(index)||inCaverns(index)||inOilfield(index)||inLibrary(index)||inMagitech(index)||inMountain(index)||inArcade(index)||inSkywhale(index)||inLanterns(index)||inPetri(index)||inCanyon(index))r.initTexture(v.u.vapor.value);
    const initial=this.incoming=new World(index,this);
    while(!initial.ready){
      await new Promise(requestAnimationFrame);
@@ -189,7 +189,7 @@ export class Journey {
    this.fx.update(route,state,this.stock,land,this.capsule,this.transit);
    view.draw(route,state);
    view.prepareVoyage();
-   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns||route.oilfield||route.library||route.magitech||route.mountain||route.arcade||route.skywhale||route.lanterns||route.petri)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
+   if((route.atlantic||route.station||route.sewer||route.works||route.dunes||route.squall||route.vale||route.reef||route.piano||route.rumble||route.maw||route.castle||route.embers||route.sun||route.moon||route.junction||route.laundry||route.jungle||route.caverns||route.oilfield||route.library||route.magitech||route.mountain||route.arcade||route.skywhale||route.lanterns||route.petri||route.canyon)&&view.baked!==route.index&&state.high>.999&&state.age> -5.88&&state.age<0){
      if(land.upload!==false)view.primeTerrain(land);
      else if(state.age> -4.82){
        // Cast exactly the same shadow as on first sight of the land. The
